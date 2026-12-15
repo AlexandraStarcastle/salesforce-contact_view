@@ -356,7 +356,7 @@ const LABELS = {
   total: 'Total',
   noProducts: 'No products yet. Add products – Amount is calculated from the product lines.',
   modalProductsTitle: 'Add Products',
-  modalProductsSub: 'Price Book: Pronomic Standard (EUR)',
+  modalProductsSub: 'Price Book: Pronomic Standard (EUR) · products as listed on pronomic.com',
   searchProducts: 'Search products...',
   selectedCount: n => n + ' selected',
   quantity: 'Quantity',
@@ -461,19 +461,26 @@ const PICKLISTS = {
   lossReason: ['Lost to the competitor', 'No budget', 'No decision / answer', 'Price', 'Other']
 };
 
+// Product list taken from the product pages on pronomic.com (December 2026).
 const PRODUCT_FAMILIES = [
-  { family: 'Electric trolleys', products: ['Lifter L&D90E-IE', 'Lifter L&D90P-325 PRX'] },
-  { family: 'Datacenter', products: ['Lifter Lift&Drive DataCenter', 'Platform and ladders'] },
-  { family: 'Tubes system', products: ['EasyCrane', 'On-board tube system Ingenitec', 'Crane with tube', 'Rails system with tube'] },
-  { family: 'Crane with Hoists', products: ['Mobichain', 'Crane with IN-Lift hoist', 'Mechline ProCrane', 'Crane with electric hoist'] },
-  { family: 'Rail system', products: ['Rails system with manipulator', 'Rail system with hoist'] },
-  { family: 'Hydraulic Elevation systems', products: ['Stacking truck Advanced Handling', 'Goods lift elevator', 'Mobile scissor table', 'Fixed scissor table'] },
-  { family: 'Tools only', products: ['Standard tool only', 'Specific tool only'] },
-  { family: 'Mobile lifters', products: ['GMV Winlet and Lasius'] },
-  { family: 'Out-of-group solutions', products: ['Drawer units', 'Lifter or loading table Ergofokus', 'Crane with pneumatic hoist'] },
-  { family: 'Services', products: ['Service & maintenance'] },
-  { family: 'Very Specific', products: ['Specific systems out of range'] },
-  { family: 'Proposed new', proposed: true, products: ['Spare parts', 'Ready To Lift', 'Vacuum tube lifter (standalone)'] }
+  { family: 'Lifting trolleys', products: ['Lift&Drive 70E', 'Lift&Drive 90E', 'Lift&Drive 90IE', 'Lift&Drive Wheel Lifter',
+    'Lift&Drive 90PRX', 'Lift&Drive 130PRX', 'Lift&Drive 175PRX', 'Lift&Drive 225PRX', 'Lift&Drive 325PRX'] },
+  { family: 'Tools for lifting trolleys', products: ['Standard platform', 'V-Block', 'Roll-on platform', 'Platform with scale', 'Forks',
+    'Prong', 'Expand&Turn Light', 'Expand&Turn', 'Squeeze&Turn', 'Turn', 'PRX telescope'] },
+  { family: 'Lifting trolley accessories', products: ['Holder for battery charger', 'Mast protection', 'Quick Exchange', 'List holder',
+    'Waste bag holder', 'Depository shelf', 'Platform for crates'] },
+  { family: 'Jib cranes', products: ['Mobiarm', 'Mobichain', 'Easycrane', 'Mechline Pro Crane', 'Mechcrane LVS AVS', 'Mechcrane LPS APS', 'Mechcrane VKA'] },
+  { family: 'Hoists', products: ['IN-Lift', 'Mechchain Pro II', 'Mechline Pro', 'Bal-Trol'] },
+  { family: 'Grippers', products: ['EasySack', 'EasyPanel tilt 60', 'EasyPanel 60', 'EasyRoll', 'EasyRoll Tilt', 'Prowood for sheets and panels',
+    'Lifts All Mechanical sack gripper', 'Double Ju mechanic roll gripper', 'Lifts All Roll gripper', 'Lifts All Keg gripper',
+    'Lifts All Tyre gripper', 'Lifts All Gas cylinder gripper', 'Classic B-M pneumatic gripper', 'Basic Pneumatic Gripper'] },
+  { family: 'Vacuum tube lifters', products: ['Easyhand Pro', 'Easyhand M', 'Easyhand Pro Rapid', 'Vacuhand Pro'] },
+  { family: 'Manipulators', products: ['Mechlift Pro'] },
+  { family: 'Lifting tables', products: ['Light Duty Mobile lifting table', 'Medium Duty Mobile Scissor Table', 'Heavy Duty Mobile Lifting Table',
+    'Static single scissor table', 'Static U-Shape Scissor Lift Table', 'Static Low Profile Scissor Lift Table', 'Static Double Scissor Lift Table'] },
+  { family: 'Overhead rail systems', products: ['Mechrail'] },
+  { family: 'Elevators and goods lifts', products: ['Light duty mezzanine goods lift', 'Heavy duty mezzanine goods lift', 'Heavy duty plus mezzanine goods lift'] },
+  { family: 'Carts & Tugs (data centre)', products: ['Ergo-Express cart', 'Ergo-Express tug', 'Server rack ramp'] }
 ];
 
 const STAGES = [
