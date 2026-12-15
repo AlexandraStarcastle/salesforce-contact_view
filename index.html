@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Opportunity – Pronomic (prototype)</title>
-<meta name="claude:search" content="Clickable prototype of a CRM opportunity record page in a Lightning-style layout, with a stage path, key fields per stage, collapsible form sections and a product picker. Users move a deal through qualification, solutioning, quote and closing while validation rules block missing fields. Similar to a Salesforce opportunity page mock-up or sales pipeline demo.">
+<meta name="claude:search" content="Clickable prototype of a CRM opportunity record page in a Lightning-style layout, with a stage path, key fields per stage, collapsible form sections and a product picker, plus a demo scenario for opportunities created from an existing contact. Users move a deal through qualification, solutioning, quote and closing while validation rules block missing fields. Similar to a Salesforce opportunity page mock-up or sales pipeline demo.">
 <style>
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -158,6 +158,7 @@
   .input:focus { outline: 0; border-color: #0176d3; box-shadow: 0 0 3px #0176d3; }
   .input[readonly] { background: #f3f3f3; }
   .has-error .input, .has-error .multi { border-color: #ea001e; box-shadow: inset 0 0 0 1px #ea001e; }
+  .prefill { margin-top: 3px; color: #0b5cab; }
   .err-text { color: #ea001e; font-size: 12px; margin-top: 3px; }
   .multi { display: flex; flex-direction: column; gap: 3px; border: 1px solid transparent; border-radius: 4px; padding: 2px 0; }
   .cb { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
@@ -251,6 +252,12 @@ const LABELS = {
   explainRules: 'Explain rules',
   resetDemo: 'Reset demo',
   resetDone: 'Demo data has been reset.',
+  scenarioLabel: 'Demo scenario',
+  scenario_new: 'New lead',
+  scenario_contact: 'New opportunity from existing contact',
+  scenarioStarted: 'New opportunity created from an existing contact.',
+  scenarioNewStarted: 'New opportunity created from a new lead.',
+  prefillHint: 'Prefilled with "Existing customer" because the opportunity was created from an existing contact. Can be changed.',
   appName: 'Sales',
   navHome: 'Home', navOpps: 'Opportunities', navAccounts: 'Accounts', navContacts: 'Contacts', navReports: 'Reports',
   searchPlaceholder: 'Search...',
@@ -516,16 +523,18 @@ function nextTarget(idx, outcome) {
    STATE
    ========================================================================= */
 const STORAGE_KEY = 'pronomic-opportunity-prototype-v1';
-function defaultState() {
+function defaultState(scenario) {
+  const fromContact = scenario === 'contact';
   return {
+    scenario: fromContact ? 'contact' : 'new',
     name: 'Lifting brake discs 100 kg',
     account: 'Automotive Components Floby AB',
     type: 'New Business',
     closeDate: '2026-12-23',
     amount: 0,
     owner: 'Alexander Elomaa',
-    leadSource: 'Other contact',
-    origLeadSource: 'Other contact',
+    leadSource: fromContact ? 'Existing customer' : 'Other contact',
+    origLeadSource: fromContact ? 'Existing customer' : 'Other contact',
     leadfeeder: '',
     needDesc: '',
     application: '',
@@ -730,6 +739,10 @@ function demoBarHtml() {
     <span class="spacer"></span>
     <label><span class="switch"><input type="checkbox" id="tgl-hidden" data-pref="showHidden" ${state.showHidden ? 'checked' : ''}><span></span></span>${L('showHidden')}</label>
     <label><span class="switch"><input type="checkbox" id="tgl-explain" data-pref="explain" ${state.explain ? 'checked' : ''}><span></span></span>${L('explainRules')}</label>
+    <label for="scenario-select">${L('scenarioLabel')}</label>
+    <select id="scenario-select" class="input" style="width:auto;height:26px;font-size:12px">
+      ${['new', 'contact'].map(k => `<option value="${k}" ${state.scenario === k ? 'selected' : ''}>${esc(L('scenario_' + k))}</option>`).join('')}
+    </select>
     <button class="btn btn-sm" id="btn-reset" data-action="reset">${L('resetDemo')}</button>
   </div>`;
 }
@@ -856,6 +869,7 @@ function fieldHtml(key, ctx, opts) {
   return `<div class="field ${opts.wide ? 'wide' : ''} ${err ? 'has-error' : ''}" data-errfield="${key}" data-ctx="${ctx}">
     <label class="flabel" ${labelFor}>${req ? '<abbr class="req" title="required">*</abbr>' : ''}${esc(L('f_' + key))}</label>
     ${body}
+    ${key === 'leadSource' && s.scenario === 'contact' && s.leadSource === 'Existing customer' ? `<div class="hint prefill" id="${id}-prefill">ⓘ ${esc(L('prefillHint'))}</div>` : ''}
     ${err ? `<div class="err-text" id="${id}-err">${esc(err)}</div>` : ''}
     ${state.explain ? explainHtml(key) : ''}
   </div>`;
@@ -1175,7 +1189,7 @@ document.addEventListener('click', e => {
     }
     case 'reset':
       try { localStorage.removeItem(STORAGE_KEY); } catch (err) { /* ignore */ }
-      state = defaultState(); ui = freshUi();
+      state = defaultState(state.scenario); ui = freshUi();
       document.getElementById('modal-root').innerHTML = '';
       persist(); toast(L('resetDone')); break;
     case 'banner-close': ui.banner = []; render(); break;
@@ -1198,6 +1212,12 @@ function gotoField(key) {
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.pref) { setPref(el.dataset.pref, el.checked); return; }
+  if (el.id === 'scenario-select') {
+    const prefs = { showHidden: state.showHidden, explain: state.explain };
+    state = Object.assign(defaultState(el.value), prefs); ui = freshUi();
+    document.getElementById('modal-root').innerHTML = '';
+    persist(); toast(L(el.value === 'contact' ? 'scenarioStarted' : 'scenarioNewStarted')); return;
+  }
   if (el.id === 'dlg-outcome') { ui.modal.draft.outcome = el.value; ui.modal.errors = {}; ui.modal.banner = []; renderModal(); return; }
   if (el.classList.contains('pcb')) {
     const row = el.closest('.prow');
