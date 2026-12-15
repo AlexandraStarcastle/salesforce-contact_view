@@ -676,9 +676,9 @@ function toggleMulti(list, value, checked) {
 
 /* Stage changes */
 function changeStage(idx) {
-  // Leaving Qualification without a budget answer: check the other rules first,
-  // then ask the budget question in a pop-up before the stage is changed.
-  if (state.stageIdx === 0 && idx >= 1 && idx < CLOSED && unansweredQuestions(state).length) {
+  // Leaving Qualification: check the other rules first, then always ask the
+  // pop-up questions (prefilled with earlier answers) before the stage is changed.
+  if (state.stageIdx === 0 && idx >= 1 && idx < CLOSED) {
     const probe = clone(state);
     probe.stageIdx = idx; probe.outcome = null; syncAmount(probe);
     const errs = validate(probe, targetOf(probe)).filter(r => !LEAVE_QUAL_QUESTIONS.some(q => q.rule === r.id));
@@ -1062,7 +1062,7 @@ function openClosedDialog() {
   hideToast();
   const d = clone(state);
   d.outcome = state.outcome || 'Won';
-  ui.modal = { type: 'closed', draft: d, errors: {}, banner: [], askKeys: unansweredQuestions(state).map(q => q.key) };
+  ui.modal = { type: 'closed', draft: d, errors: {}, banner: [], askKeys: (state.stageIdx === 0 ? LEAVE_QUAL_QUESTIONS : unansweredQuestions(state)).map(q => q.key) };
   renderModal(true);
 }
 function closeModal() {
