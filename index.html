@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Opportunity – Pronomic (prototype)</title>
-<meta name="claude:search" content="Clickable prototype of a CRM opportunity record page in a Lightning-style layout, with a stage path, key fields per stage, collapsible form sections and a product picker, plus a demo scenario for opportunities created from an existing contact. Users move a deal through qualification, solutioning, quote and closing while validation rules block missing fields. Similar to a Salesforce opportunity page mock-up or sales pipeline demo.">
+<meta name="claude:search" content="Clickable prototype of a CRM opportunity record page in a Lightning-style layout, with a stage path, key fields per stage, collapsible form sections and a product picker, plus a demo scenario for opportunities created from an existing contact. Users move a deal through qualification, solutioning, quote and closing while validation rules block missing fields and a pop-up asks whether the budget is confirmed. Similar to a Salesforce opportunity page mock-up or sales pipeline demo.">
 <style>
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -159,6 +159,11 @@
   .input[readonly] { background: #f3f3f3; }
   .has-error .input, .has-error .multi { border-color: #ea001e; box-shadow: inset 0 0 0 1px #ea001e; }
   .prefill { margin-top: 3px; color: #0b5cab; }
+  .budget-q { border: 0; margin: 4px 0 8px; padding: 0; }
+  .budget-q legend { font-size: 16px; font-weight: 600; margin-bottom: 10px; padding: 0; }
+  .budget-opt { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid #c9c9c9; border-radius: 4px; margin-bottom: 8px; cursor: pointer; font-size: 15px; }
+  .budget-opt:has(input:checked) { border-color: #0176d3; background: #eef4ff; }
+  .budget-q.has-error .budget-opt { border-color: #ea001e; }
   .err-text { color: #ea001e; font-size: 12px; margin-top: 3px; }
   .multi { display: flex; flex-direction: column; gap: 3px; border: 1px solid transparent; border-radius: 4px; padding: 2px 0; }
   .cb { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
@@ -313,6 +318,15 @@ const LABELS = {
   f_otherReasonWon: 'Other Reason Won',
   f_lossReason: 'Loss Reason',
   f_otherLossReason: 'Other Loss Reason',
+  f_budgetConfirmed: 'Budget Confirmed',
+
+  // Budget question when leaving Qualification
+  budgetDlgTitle: stage => 'Move to ' + stage,
+  budgetQuestion: 'Is the budget confirmed?',
+  budgetHelp: 'You must answer before leaving Phase 1 - Qualification. The answer is saved on the opportunity (The deal → Budget Confirmed) and can be corrected there later.',
+  budgetRequired: 'Answer the question to continue.',
+  yes: 'Yes', no: 'No',
+  continueLabel: 'Continue',
   amountCalculated: 'Calculated from products',
   amountNoProducts: 'Add products to calculate Amount',
   productLines: n => n === 1 ? '1 product line' : n + ' product lines',
@@ -404,7 +418,10 @@ const LABELS = {
             why: 'Loss reasons show where we lose deals (price, competitor, budget) so we can act on it.' },
     VR08: { msg: 'Describe the reason in Other Loss Reason.',
             when: 'Closed Lost when Loss Reason = Other.',
-            why: '"Other" alone tells us nothing; the free text helps us spot new reasons to add to the list.' }
+            why: '"Other" alone tells us nothing; the free text helps us spot new reasons to add to the list.' },
+    VR09: { msg: 'Answer "Is the budget confirmed?" before leaving Phase 1 - Qualification.',
+            when: 'Phase 2 - Solutioning and every later stage, incl. Closed Won and Closed Lost. Asked in a pop-up when you leave Qualification.',
+            why: 'Shows early whether the customer can actually buy, so the pipeline is not filled with deals without money behind them.' }
   },
   ruleWord: 'Rule',
   ruleWhen: 'Required in',
@@ -412,7 +429,7 @@ const LABELS = {
 
   // Guidance per stage
   guidance: {
-    qual: ['Confirm who the customer is and what they want to lift.', 'Set Lead Source – required to move on.', 'Describe the need in your own words.'],
+    qual: ['Confirm who the customer is and what they want to lift.', 'Set Lead Source – required to move on.', 'Find out whether the budget is confirmed – you will be asked when you move on.', 'Describe the need in your own words.'],
     sol: ['Choose the Application (what is lifted).', 'Add the products you propose – Amount is calculated from them.', 'Note the load weight and environment (ATEX, food zones, cleanroom).'],
     pq: ['Create the quote and enter the Quote Number.', 'Check that Amount matches the quote.', 'Save the quote in the Sharepoint folder.'],
     nq: ['Update products and prices if the quote changes.', 'Keep the Close Date realistic.'],
@@ -435,6 +452,7 @@ const PICKLISTS = {
   environment: ['ATEX', 'Stainless/cleanable (dry and ambient food zones)', 'Cleanroom', 'None'],
   reasonWon: ['Fast Sales Process / Delivery', 'Competitive Price', 'Superior Solution', 'Strong Customer Relationship',
               'Sales Rep Engagement On Site', 'Local Presence / Proximity', 'Complete Product Portfolio', 'Other'],
+  budgetConfirmed: ['Yes', 'No'],
   lossReason: ['Lost to the competitor', 'No budget', 'No decision / answer', 'Price', 'Other']
 };
 
@@ -492,7 +510,8 @@ const FIELDS = {
   reasonWon: { type: 'picklist', options: 'reasonWon' },
   otherReasonWon: { type: 'text', showIf: s => s.reasonWon === 'Other' },
   lossReason: { type: 'picklist', options: 'lossReason' },
-  otherLossReason: { type: 'text', showIf: s => s.lossReason === 'Other' }
+  otherLossReason: { type: 'text', showIf: s => s.lossReason === 'Other' },
+  budgetConfirmed: { type: 'picklist', options: 'budgetConfirmed' }
 };
 
 /* =========================================================================
@@ -502,6 +521,7 @@ const FIELDS = {
 const quoteOrLater = t => t.idx >= 2 && !(t.idx === CLOSED && t.outcome === 'Lost');
 const RULES = [
   { id: 'VR01', field: 'leadSource', applies: t => t.idx >= 1, test: s => !!s.leadSource },
+  { id: 'VR09', field: 'budgetConfirmed', applies: t => t.idx >= 1, test: s => !!s.budgetConfirmed },
   { id: 'VR02', field: 'application', applies: quoteOrLater, test: s => !!s.application },
   { id: 'VR03', field: 'products', applies: quoteOrLater, test: s => s.lines.length > 0 },
   { id: 'VR04', field: 'amount', applies: quoteOrLater, test: s => amountOf(s) > 0 },
@@ -544,6 +564,7 @@ function defaultState(scenario) {
     quoteNumber: '',
     orderNumber: '',
     sharepoint: '',
+    budgetConfirmed: '',
     reasonWon: '', otherReasonWon: '',
     lossReason: '', otherLossReason: '',
     stageIdx: 0,
@@ -646,6 +667,16 @@ function toggleMulti(list, value, checked) {
 
 /* Stage changes */
 function changeStage(idx) {
+  // Leaving Qualification without a budget answer: check the other rules first,
+  // then ask the budget question in a pop-up before the stage is changed.
+  if (state.stageIdx === 0 && idx >= 1 && idx < CLOSED && !state.budgetConfirmed) {
+    const probe = clone(state);
+    probe.stageIdx = idx; probe.outcome = null; syncAmount(probe);
+    const errs = validate(probe, targetOf(probe)).filter(r => r.id !== 'VR09');
+    if (errs.length) { showErrors(errs); render(); return; }
+    openBudgetDialog(idx);
+    return;
+  }
   const ok = trySave(s => { s.stageIdx = idx; s.outcome = null; s.selectedIdx = idx; });
   if (ok) toast(L('stageChanged'));
 }
@@ -942,7 +973,7 @@ function mainHtml(s) {
   const t = nextTarget(s.stageIdx, s.outcome);
   const F = (k, o) => fieldHtml(k, 'sec', Object.assign({ t }, o || {}));
   let h = '';
-  h += sectionHtml('deal', L('sec_deal'), `<div class="form-grid">${['name', 'account', 'type', 'closeDate', 'amount', 'owner'].map(k => F(k)).join('')}</div>`);
+  h += sectionHtml('deal', L('sec_deal'), `<div class="form-grid">${['name', 'account', 'type', 'closeDate', 'amount', 'owner', 'budgetConfirmed'].map(k => F(k)).join('')}</div>`);
   h += sectionHtml('need', L('sec_need'),
     `<div class="form-grid">${F('application')}${F('loadWeight')}${F('environment', { wide: true })}${F('needDesc', { wide: true })}</div>${productsTableHtml(s, t)}`);
   h += s.stageIdx >= 2
@@ -989,7 +1020,7 @@ function productsTableHtml(s, t) {
 }
 
 function sideHtml() {
-  const removed = ['Budget Confirmed', 'Discovery Completed', 'ROI Analysis Completed', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'Company Name', 'Serial Number'];
+  const removed = ['Discovery Completed', 'ROI Analysis Completed', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'Company Name', 'Serial Number'];
   return `
   <section class="card side-card"><h2><span class="ico" style="background:#7f8de1">✉</span>${L('activity')}</h2>
     <div class="side-tabs"><span class="on">${L('activity')}</span><span>${L('chatter')}</span></div>
@@ -1022,7 +1053,7 @@ function openClosedDialog() {
   hideToast();
   const d = clone(state);
   d.outcome = state.outcome || 'Won';
-  ui.modal = { type: 'closed', draft: d, errors: {}, banner: [] };
+  ui.modal = { type: 'closed', draft: d, errors: {}, banner: [], askBudget: !state.budgetConfirmed };
   renderModal(true);
 }
 function closeModal() {
@@ -1037,9 +1068,10 @@ function renderModal(initial) {
   if (!initial && pointerDown) { heldModal = true; return; }
   const active = document.activeElement;
   const fid = active && root.contains(active) ? active.id : null;
-  root.innerHTML = ui.modal.type === 'products' ? productsModalHtml() : closedModalHtml();
+  const t = ui.modal.type;
+  root.innerHTML = t === 'products' ? productsModalHtml() : t === 'budget' ? budgetModalHtml() : closedModalHtml();
   if (initial) {
-    const first = root.querySelector(ui.modal.type === 'products' ? '#prod-search' : '#dlg-outcome');
+    const first = root.querySelector(t === 'products' ? '#prod-search' : t === 'budget' ? '#budget-yes' : '#dlg-outcome');
     if (first) first.focus();
   } else if (fid) {
     const n = document.getElementById(fid);
@@ -1078,7 +1110,7 @@ function productsModalHtml() {
 
 function closedModalHtml() {
   const m = ui.modal, d = m.draft, t = { idx: CLOSED, outcome: d.outcome };
-  const keys = d.outcome === 'Won' ? KEY_FIELDS.won : KEY_FIELDS.lost;
+  const keys = (m.askBudget ? ['budgetConfirmed'] : []).concat(d.outcome === 'Won' ? KEY_FIELDS.won : KEY_FIELDS.lost);
   const dialogKeys = keys;
   return `<div class="backdrop" data-action="backdrop">
     <section class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="m-title">
@@ -1093,6 +1125,39 @@ function closedModalHtml() {
       </div>
       <footer class="modal-f"><button class="btn" data-action="modal-close">${L('cancel')}</button><button class="btn btn-brand" data-action="closed-save" id="closed-save">${L('save')}</button></footer>
     </section></div>`;
+}
+
+function openBudgetDialog(idx) {
+  hideToast();
+  ui.modal = { type: 'budget', targetIdx: idx, answer: state.budgetConfirmed || '', error: false };
+  renderModal(true);
+}
+function budgetModalHtml() {
+  const m = ui.modal;
+  return `<div class="backdrop" data-action="backdrop">
+    <section class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <header class="modal-h"><h2 id="m-title">${esc(L('budgetDlgTitle')(stageName(m.targetIdx)))}</h2>
+        <button class="icon-btn" data-action="modal-close" aria-label="${L('close')}">✕</button></header>
+      <div class="modal-b">
+        <fieldset class="budget-q ${m.error ? 'has-error' : ''}" aria-describedby="budget-help">
+          <legend><abbr class="req" title="required">*</abbr>${L('budgetQuestion')}</legend>
+          ${['Yes', 'No'].map(v => `<label class="budget-opt"><input type="radio" name="budget-answer" id="budget-${v.toLowerCase()}" value="${v}" ${m.answer === v ? 'checked' : ''}> ${L(v.toLowerCase())}</label>`).join('')}
+          ${m.error ? `<div class="err-text" id="budget-err">${L('budgetRequired')}</div>` : ''}
+        </fieldset>
+        <p class="hint" id="budget-help">${esc(L('budgetHelp'))}</p>
+        ${state.explain ? explainHtml('budgetConfirmed') : ''}
+      </div>
+      <footer class="modal-f"><button class="btn" data-action="modal-close">${L('cancel')}</button><button class="btn btn-brand" data-action="budget-save" id="budget-save">${L('continueLabel')}</button></footer>
+    </section></div>`;
+}
+function saveBudget() {
+  const m = ui.modal;
+  if (!m.answer) { m.error = true; renderModal(); const f = document.getElementById('budget-yes'); if (f) f.focus(); return; }
+  const idx = m.targetIdx, ans = m.answer;
+  ui.modal = null;
+  document.getElementById('modal-root').innerHTML = '';
+  const ok = trySave(s => { s.budgetConfirmed = ans; s.stageIdx = idx; s.outcome = null; s.selectedIdx = idx; });
+  if (ok) toast(L('stageChanged'));
 }
 
 function saveClosed() {
@@ -1200,6 +1265,7 @@ document.addEventListener('click', e => {
     case 'modal-close': case 'backdrop': closeModal(); break;
     case 'products-save': saveProducts(); break;
     case 'closed-save': saveClosed(); break;
+    case 'budget-save': saveBudget(); break;
   }
 });
 
@@ -1220,6 +1286,7 @@ document.addEventListener('change', e => {
     document.getElementById('modal-root').innerHTML = '';
     persist(); toast(L(el.value === 'contact' ? 'scenarioStarted' : 'scenarioNewStarted')); return;
   }
+  if (el.name === 'budget-answer') { ui.modal.answer = el.value; return; }
   if (el.id === 'dlg-outcome') { ui.modal.draft.outcome = el.value; ui.modal.errors = {}; ui.modal.banner = []; renderModal(); return; }
   if (el.classList.contains('pcb')) {
     const row = el.closest('.prow');
