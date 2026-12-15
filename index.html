@@ -309,7 +309,6 @@ const LABELS = {
   f_needDesc: 'Need description',
   f_application: 'Application',
   f_products: 'Products',
-  f_loadWeight: 'Load weight (kg)',
   f_environment: 'Environment',
   f_quoteNumber: 'Quote Number',
   f_orderNumber: 'Order Number',
@@ -430,7 +429,7 @@ const LABELS = {
   // Guidance per stage
   guidance: {
     qual: ['Confirm who the customer is and what they want to lift.', 'Set Lead Source – required to move on.', 'Find out whether the budget is confirmed – you will be asked when you move on.', 'Describe the need in your own words.'],
-    sol: ['Choose the Application (what is lifted).', 'Add the products you propose – Amount is calculated from them.', 'Note the load weight and environment (ATEX, food zones, cleanroom).'],
+    sol: ['Choose the Application (what is lifted).', 'Add the products you propose – Amount is calculated from them.', 'Note the environment (ATEX, food zones, cleanroom).'],
     pq: ['Create the quote and enter the Quote Number.', 'Check that Amount matches the quote.', 'Save the quote in the Sharepoint folder.'],
     nq: ['Update products and prices if the quote changes.', 'Keep the Close Date realistic.'],
     closed: ['Won: choose Reason Won and add the Order Number.', 'Lost: choose Loss Reason – "Other" requires a description.']
@@ -482,7 +481,7 @@ const CLOSED = 4;
 
 const KEY_FIELDS = {
   qual: ['account', 'closeDate', 'leadSource', 'needDesc'],
-  sol: ['application', 'products', 'loadWeight'],
+  sol: ['application', 'products'],
   pq: ['quoteNumber', 'amount'],
   nq: ['closeDate'],
   won: ['reasonWon', 'otherReasonWon', 'orderNumber'],
@@ -502,7 +501,6 @@ const FIELDS = {
   needDesc: { type: 'textarea' },
   application: { type: 'picklist', options: 'application' },
   products: { type: 'products' },
-  loadWeight: { type: 'number' },
   environment: { type: 'multi', options: 'environment' },
   quoteNumber: { type: 'text' },
   orderNumber: { type: 'text' },
@@ -559,7 +557,6 @@ function defaultState(scenario) {
     leadfeeder: '',
     needDesc: '',
     application: '',
-    loadWeight: '',
     environment: [],
     quoteNumber: '',
     orderNumber: '',
@@ -975,7 +972,7 @@ function mainHtml(s) {
   let h = '';
   h += sectionHtml('deal', L('sec_deal'), `<div class="form-grid">${['name', 'account', 'type', 'closeDate', 'amount', 'owner', 'budgetConfirmed'].map(k => F(k)).join('')}</div>`);
   h += sectionHtml('need', L('sec_need'),
-    `<div class="form-grid">${F('application')}${F('loadWeight')}${F('environment', { wide: true })}${F('needDesc', { wide: true })}</div>${productsTableHtml(s, t)}`);
+    `<div class="form-grid">${F('application', { wide: true })}${F('environment', { wide: true })}${F('needDesc', { wide: true })}</div>${productsTableHtml(s, t)}`);
   h += s.stageIdx >= 2
     ? sectionHtml('quote', L('sec_quote'), `<div class="form-grid">${F('quoteNumber')}${F('orderNumber')}${F('sharepoint', { wide: true })}</div>`)
     : placeholderHtml('quote', L('sec_quote'), L('ph_quote'));
@@ -1020,7 +1017,7 @@ function productsTableHtml(s, t) {
 }
 
 function sideHtml() {
-  const removed = ['Discovery Completed', 'ROI Analysis Completed', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'Company Name', 'Serial Number'];
+  const removed = ['Discovery Completed', 'ROI Analysis Completed', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'Company Name', 'Serial Number', 'Load weight (kg)'];
   return `
   <section class="card side-card"><h2><span class="ico" style="background:#7f8de1">✉</span>${L('activity')}</h2>
     <div class="side-tabs"><span class="on">${L('activity')}</span><span>${L('chatter')}</span></div>
