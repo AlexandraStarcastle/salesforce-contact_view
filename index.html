@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opportunity – Pronomic (prototype)</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 13px; line-height: 1.4; color: #181818;
+    background: #f3f3f3 linear-gradient(180deg, #b0c4df 0, #dfe7f1 180px, #f3f3f3 360px) no-repeat;
+    min-height: 100vh;
+  }
+  a, .link { color: #0b5cab; text-decoration: none; }
+  a:hover, .link:hover { text-decoration: underline; }
+  button { font: inherit; }
+  .muted { color: #747474; }
+  .hint { color: #5c5c5c; font-size: 12px; }
+
+  /* Demo bar */
+  .demobar {
+    background: #032d60; color: #fff; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding: 6px 16px; font-size: 12px;
+  }
+  .demobar .tag { background: #fe9339; color: #032d60; font-weight: 700; border-radius: 3px; padding: 1px 6px; letter-spacing: .04em; }
+  .demobar .spacer { flex: 1; }
+  .demobar label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .switch { position: relative; width: 32px; height: 18px; }
+  .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .switch span { position: absolute; inset: 0; background: #747474; border-radius: 9px; transition: background .15s; pointer-events: none; }
+  .switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .switch input:checked + span { background: #45c65a; }
+  .switch input:checked + span::after { transform: translateX(14px); }
+  .switch input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+  .demobar .btn { height: 26px; line-height: 24px; }
+
+  /* Global nav (decorative) */
+  .gnav { background: #fff; border-bottom: 3px solid #0176d3; display: flex; align-items: center; gap: 4px; padding: 0 16px; height: 40px; }
+  .gnav .waffle { width: 20px; height: 20px; display: grid; grid-template-columns: repeat(3, 4px); gap: 3px; margin-right: 10px; }
+  .gnav .waffle i { width: 4px; height: 4px; background: #5c5c5c; border-radius: 50%; }
+  .gnav .app { font-size: 18px; margin-right: 18px; }
+  .gnav .tab { padding: 0 12px; height: 37px; line-height: 37px; color: #181818; }
+  .gnav .tab.active { border-bottom: 3px solid #0176d3; font-weight: 600; }
+  .gnav .gsearch { margin-left: auto; width: 280px; height: 28px; border: 1px solid #c9c9c9; border-radius: 4px; padding: 0 10px; color: #747474; line-height: 26px; }
+
+  .page { max-width: 1440px; margin: 0 auto; padding: 12px; }
+  .card { background: #fff; border: 1px solid #c9c9c9; border-radius: 4px; box-shadow: 0 2px 2px rgba(0,0,0,.08); margin-bottom: 12px; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px;
+    border: 1px solid #c9c9c9; border-radius: 4px; background: #fff; color: #0176d3; cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { background: #f3f3f3; }
+  .btn:focus-visible { outline: 0; box-shadow: 0 0 3px #0176d3; border-color: #0176d3; }
+  .btn-brand { background: #0176d3; border-color: #0176d3; color: #fff; }
+  .btn-brand:hover { background: #014486; }
+  .btn-sm { height: 26px; padding: 0 10px; font-size: 12px; }
+  .icon-btn { border: 1px solid transparent; background: transparent; color: #747474; cursor: pointer; border-radius: 4px; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; }
+  .icon-btn:hover { border-color: #c9c9c9; color: #0176d3; }
+
+  /* Highlights */
+  .highlights { padding: 12px 16px 14px; }
+  .hl-top { display: flex; align-items: center; gap: 12px; }
+  .hl-icon { width: 32px; height: 32px; border-radius: 4px; background: #ff5d2d; display: flex; align-items: center; justify-content: center; }
+  .hl-type { font-size: 12px; color: #444; }
+  .hl-name { font-size: 18px; font-weight: 700; margin: 0; }
+  .hl-actions { margin-left: auto; display: flex; gap: 0; }
+  .hl-actions .btn { border-radius: 0; margin-left: -1px; }
+  .hl-actions .btn:first-child { border-radius: 4px 0 0 4px; }
+  .hl-actions .btn:last-child { border-radius: 0 4px 4px 0; }
+  .hl-fields { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 14px 0 0; }
+  .hl-item dt { font-size: 12px; color: #444; }
+  .hl-item dd { margin: 2px 0 0; font-size: 14px; }
+  .avatar { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: #3ba755; color: #fff; font-size: 9px; font-weight: 700; align-items: center; justify-content: center; margin-right: 6px; vertical-align: -5px; }
+  .flash { animation: flash 1s ease-out; }
+  @keyframes flash { from { background: #fef1c7; } to { background: transparent; } }
+
+  /* Error banner */
+  .error-banner { border: 1px solid #ea001e; border-left: 4px solid #ea001e; background: #fff; border-radius: 4px; padding: 10px 14px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,.1); }
+  .eb-head { display: flex; align-items: center; gap: 8px; }
+  .eb-icon { width: 20px; height: 20px; border-radius: 50%; background: #ea001e; color: #fff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+  .eb-head h2 { font-size: 16px; margin: 0; color: #ba0517; }
+  .eb-head .icon-btn { margin-left: auto; }
+  .error-banner p { margin: 6px 0 4px; }
+  .error-banner ul { margin: 0; padding-left: 20px; }
+  .error-banner li { margin: 2px 0; }
+
+  /* Path */
+  .pathcard { padding: 12px 16px; }
+  .path-row { display: flex; align-items: center; gap: 12px; }
+  .path-steps { display: flex; flex: 1; gap: 3px; min-width: 0; }
+  .step {
+    flex: 1; min-width: 0; height: 32px; border: 0; padding: 0 18px 0 22px; cursor: pointer; font-size: 13px;
+    background: #ecebea; color: #181818; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+  }
+  .step:first-child { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); border-radius: 16px 0 0 16px; padding-left: 16px; }
+  .step:last-child { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 12px 50%); border-radius: 0 16px 16px 0; }
+  .step:hover { background: #dddbda; }
+  .step:focus-visible { outline: 0; text-decoration: underline; }
+  .step.complete { background: #3ba755; color: #fff; }
+  .step.complete:hover { background: #2e844a; }
+  .step.current { background: #fff; color: #014486; box-shadow: inset 0 0 0 2px #014486; font-weight: 600; }
+  .step.lost { background: #ba0517; color: #fff; }
+  .step.selected { background: #0176d3; color: #fff; font-weight: 700; }
+  .step.selected.current { background: #014486; color: #fff; }
+  .step.selected.complete { background: #22683e; }
+  .step.selected.lost { background: #8e030f; }
+  .path-meta { display: flex; gap: 16px; flex-wrap: wrap; align-items: baseline; margin-top: 8px; font-size: 12px; color: #444; }
+  .prob { background: #f3f3f3; border-radius: 10px; padding: 1px 8px; }
+  .path-detail { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-top: 12px; border-top: 1px solid #e5e5e5; padding-top: 10px; }
+  .path-detail h3 { font-size: 13px; font-weight: 700; margin: 0 0 6px; }
+  .path-detail h4 { font-size: 12px; margin: 8px 0 0; color: #444; text-transform: uppercase; letter-spacing: .03em; }
+  .guidance { background: #fafaf9; border: 1px solid #e5e5e5; border-radius: 4px; padding: 10px 12px; }
+  .guidance ul { margin: 4px 0 0; padding-left: 18px; }
+
+  /* Layout */
+  .cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 12px; align-items: start; }
+  @media (max-width: 900px) { .cols, .path-detail { grid-template-columns: 1fr; } .path-row { flex-direction: column; align-items: stretch; } }
+
+  /* Sections */
+  .sec-h { margin: 0; padding: 8px 8px 0; }
+  .sec-toggle {
+    width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; border: 0; cursor: pointer;
+    background: #f3f3f3; border-radius: 4px; padding: 6px 10px; font-size: 14px; font-weight: 600; color: #181818;
+  }
+  .sec-toggle:hover { background: #e5e5e5; }
+  .sec-toggle:focus-visible { outline: 0; box-shadow: 0 0 3px #0176d3; }
+  .chev { display: inline-block; width: 12px; color: #444; }
+  .sec-badge { margin-left: auto; font-size: 11px; font-weight: 400; color: #444; }
+  .sec-b { padding: 4px 16px 12px; }
+  .placeholder { border: 2px dashed #a0a0a0; background: rgba(255,255,255,.6); box-shadow: none; padding: 12px 16px; color: #5c5c5c; }
+  .placeholder .ph-title { font-weight: 700; font-size: 14px; color: #444; margin-bottom: 2px; }
+
+  /* Fields */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+  .form-grid .wide { grid-column: 1 / -1; }
+  @media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } }
+  .field { padding: 6px 0 8px; border-bottom: 1px solid #e5e5e5; min-width: 0; }
+  .kf .field, .modal .field, .editing .field { border-bottom: 0; }
+  .flabel { display: block; font-size: 12px; color: #444; margin-bottom: 2px; }
+  .req { color: #ea001e; text-decoration: none; margin-right: 2px; border: 0; cursor: help; }
+  .read { display: flex; align-items: flex-start; gap: 6px; min-height: 22px; font-size: 14px; word-break: break-word; }
+  .read .val { flex: 1; white-space: pre-wrap; }
+  .pencil { opacity: 0; border: 0; background: none; color: #747474; cursor: pointer; padding: 0 2px; font-size: 13px; }
+  .field:hover .pencil, .pencil:focus { opacity: 1; color: #0176d3; }
+  .lock { color: #747474; font-size: 12px; }
+  .input {
+    width: 100%; height: 32px; padding: 0 10px; border: 1px solid #c9c9c9; border-radius: 4px; background: #fff;
+    font: inherit; font-size: 13px; color: #181818;
+  }
+  textarea.input { height: auto; min-height: 60px; padding: 6px 10px; resize: vertical; }
+  .input:focus { outline: 0; border-color: #0176d3; box-shadow: 0 0 3px #0176d3; }
+  .input[readonly] { background: #f3f3f3; }
+  .has-error .input, .has-error .multi { border-color: #ea001e; box-shadow: inset 0 0 0 1px #ea001e; }
+  .err-text { color: #ea001e; font-size: 12px; margin-top: 3px; }
+  .multi { display: flex; flex-direction: column; gap: 3px; border: 1px solid transparent; border-radius: 4px; padding: 2px 0; }
+  .cb { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .explain {
+    margin-top: 5px; background: #eef4ff; border-left: 3px solid #0176d3; border-radius: 0 4px 4px 0;
+    padding: 4px 8px; font-size: 11.5px; color: #032d60;
+  }
+  .explain b { font-weight: 700; }
+  .explain + .explain { margin-top: 3px; }
+  .kp { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 32px; }
+
+  /* Products table */
+  .related { margin-top: 12px; border: 1px solid #e5e5e5; border-radius: 4px; }
+  .related.has-error { border-color: #ea001e; }
+  .rel-h { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #fafaf9; border-bottom: 1px solid #e5e5e5; font-weight: 700; }
+  .rel-h .btn { margin-left: auto; }
+  .ptable { width: 100%; border-collapse: collapse; }
+  .ptable th { text-align: left; font-size: 12px; font-weight: 600; color: #444; background: #fafaf9; padding: 6px 8px; border-bottom: 1px solid #e5e5e5; }
+  .ptable td { padding: 4px 8px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+  .ptable .num { text-align: right; }
+  .ptable td .input { height: 28px; text-align: right; max-width: 120px; margin-left: auto; display: block; }
+  .ptable tfoot td { font-weight: 700; border-bottom: 0; padding: 8px; }
+  .empty { padding: 14px 10px; color: #5c5c5c; }
+  .related .err-text, .related .explain { margin: 6px 10px 8px; }
+
+  /* Side */
+  .side-card { padding: 10px 14px 12px; }
+  .side-card h2 { font-size: 14px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+  .side-card h2 .ico { width: 24px; height: 24px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; }
+  .side-tabs { display: flex; gap: 14px; border-bottom: 1px solid #e5e5e5; margin-bottom: 10px; }
+  .side-tabs span { padding: 4px 0; }
+  .side-tabs span.on { border-bottom: 2px solid #0176d3; font-weight: 600; }
+  .act-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .dropzone { border: 1px dashed #c9c9c9; border-radius: 4px; padding: 14px; text-align: center; color: #5c5c5c; }
+  .removed ul { margin: 6px 0 0; padding-left: 18px; }
+  .removed li { color: #5c5c5c; text-decoration: line-through; text-decoration-color: #a0a0a0; }
+  .removed li span { text-decoration: none; display: inline-block; color: #747474; font-size: 11px; margin-left: 4px; }
+  .rules-list { margin: 4px 0 0; padding-left: 18px; font-size: 12px; }
+  .rules-list li { margin-bottom: 4px; }
+
+  /* Edit footer */
+  .edit-footer { position: sticky; bottom: 0; background: #f3f3f3; border-top: 1px solid #c9c9c9; padding: 10px; display: flex; justify-content: center; gap: 8px; box-shadow: 0 -2px 4px rgba(0,0,0,.08); z-index: 20; }
+
+  /* Modal */
+  .backdrop { position: fixed; inset: 0; background: rgba(8,7,7,.55); z-index: 100; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; }
+  .modal { background: #fff; border-radius: 4px; width: 100%; max-width: 760px; max-height: calc(100vh - 96px); display: flex; flex-direction: column; box-shadow: 0 2px 16px rgba(0,0,0,.3); }
+  .modal.narrow { max-width: 560px; }
+  .modal-h { padding: 14px 16px; border-bottom: 2px solid #e5e5e5; text-align: center; position: relative; }
+  .modal-h h2 { margin: 0; font-size: 20px; font-weight: 400; }
+  .modal-h .sub { margin: 2px 0 0; color: #5c5c5c; font-size: 12px; }
+  .modal-h .icon-btn { position: absolute; right: 10px; top: 12px; }
+  .modal-tools { display: flex; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid #e5e5e5; }
+  .modal-tools .input { flex: 1; }
+  .modal-b { padding: 8px 16px 12px; overflow: auto; flex: 1; }
+  .modal-f { padding: 10px 16px; background: #f3f3f3; border-top: 2px solid #e5e5e5; display: flex; justify-content: flex-end; gap: 8px; border-radius: 0 0 4px 4px; }
+  .pgroup h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #444; margin: 12px 0 4px; padding-bottom: 3px; border-bottom: 1px solid #e5e5e5; }
+  .prow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 4px 6px; border-radius: 4px; }
+  .prow:hover { background: #f8f8f8; }
+  .prow.checked { background: #eef4ff; }
+  .pcheck { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 30px; }
+  .pfields { display: none; gap: 8px; }
+  .prow.checked .pfields { display: flex; }
+  .pfields label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #444; }
+  .pfields .input { width: 96px; height: 28px; }
+  .prow .perr { grid-column: 1 / -1; }
+  .prow .perr:empty { display: none; }
+  .badge { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; background: #fe9339; color: #3e1b00; border-radius: 3px; padding: 1px 5px; }
+  .modal-err { margin: 10px 16px 0; }
+
+  /* Toast */
+  .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 200; min-width: 320px; max-width: 90vw; color: #fff; padding: 10px 16px; border-radius: 4px; display: flex; gap: 10px; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.25); font-size: 14px; }
+  .toast.success { background: #2e844a; }
+  .toast.warn { background: #dd7a01; }
+  .toast .icon-btn { color: #fff; margin-left: auto; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<script>
+'use strict';
+
+/* =========================================================================
+   LABELS – every UI text lives here so the prototype is easy to translate.
+   (Picklist values and product names are data and live further down.)
+   ========================================================================= */
+const LABELS = {
+  prototypeTag: 'PROTOTYPE',
+  prototypeText: 'Pronomic – new Opportunity page. Demo only, not connected to Salesforce.',
+  showHidden: 'Show hidden sections',
+  explainRules: 'Explain rules',
+  resetDemo: 'Reset demo',
+  resetDone: 'Demo data has been reset.',
+  appName: 'Sales',
+  navHome: 'Home', navOpps: 'Opportunities', navAccounts: 'Accounts', navContacts: 'Contacts', navReports: 'Reports',
+  searchPlaceholder: 'Search...',
+  objectOpportunity: 'Opportunity',
+  edit: 'Edit', cancel: 'Cancel', save: 'Save', close: 'Close', done: 'Done', delete: 'Delete',
+  none: '--None--',
+  addProducts: 'Add products',
+
+  // Stages
+  stage_qual: 'Phase 1 - Qualification',
+  stage_sol: 'Phase 2 - Solutioning',
+  stage_pq: 'Phase 3 - Present Quote',
+  stage_nq: 'Phase 3 - Negotiate Quote',
+  stage_closed: 'Closed',
+  closedWon: 'Closed Won',
+  closedLost: 'Closed Lost',
+  outcomeWon: 'Won', outcomeLost: 'Lost',
+
+  // Path
+  stageLabel: 'Stage',
+  probability: 'Probability',
+  probabilityHint: 'read-only, follows stage',
+  markComplete: 'Mark Stage as Complete',
+  markCurrent: 'Mark as Current Stage',
+  selectClosed: 'Select Closed Stage',
+  changeClosed: 'Change Closed Stage',
+  keyFields: 'Key Fields',
+  guidanceTitle: 'Guidance for Success',
+  closedHint: 'Click "Select Closed Stage" and choose Won or Lost. The fields for the chosen outcome are filled in the dialog.',
+  stageChanged: 'Stage changed successfully.',
+  saveFirst: 'Save or cancel your changes before changing stage.',
+
+  // Fields
+  f_name: 'Opportunity Name',
+  f_account: 'Account Name',
+  f_type: 'Type',
+  f_closeDate: 'Close Date',
+  f_amount: 'Amount',
+  f_owner: 'Opportunity Owner',
+  f_leadSource: 'Lead Source',
+  f_origLeadSource: 'Original Lead Source',
+  f_leadfeeder: 'Leadfeeder link',
+  f_needDesc: 'Need description',
+  f_application: 'Application',
+  f_products: 'Products',
+  f_loadWeight: 'Load weight (kg)',
+  f_environment: 'Environment',
+  f_quoteNumber: 'Quote Number',
+  f_orderNumber: 'Order Number',
+  f_sharepoint: 'Sharepoint Folder',
+  f_reasonWon: 'Reason Won',
+  f_otherReasonWon: 'Other Reason Won',
+  f_lossReason: 'Loss Reason',
+  f_otherLossReason: 'Other Loss Reason',
+  amountCalculated: 'Calculated from products',
+  amountNoProducts: 'Add products to calculate Amount',
+  productLines: n => n === 1 ? '1 product line' : n + ' product lines',
+
+  // Sections
+  sec_deal: 'The deal',
+  sec_need: 'Customer need',
+  sec_quote: 'Quote and order',
+  sec_outcome: 'Outcome',
+  sec_source: 'Source',
+  sec_system: 'System information',
+  readOnly: 'Read-only',
+  hiddenTitle: 'Hidden section',
+  ph_quote: 'Appears from Phase 3 - Present Quote (Dynamic Forms visibility: Stage = Present Quote, Negotiate Quote or Closed).',
+  ph_outcome: 'Appears when the opportunity is closed (Dynamic Forms visibility: Stage = Closed Won or Closed Lost).',
+  sys_createdBy: 'Created By',
+  sys_modifiedBy: 'Last Modified By',
+  sys_recordType: 'Opportunity Record Type',
+  sys_currency: 'Opportunity Currency',
+  sys_recordTypeValue: 'Pronomic Sales',
+  sys_currencyValue: 'EUR - Euro',
+
+  // Products table / modal
+  productsTitle: 'Products',
+  col_product: 'Product', col_family: 'Product Family', col_qty: 'Quantity', col_price: 'Sales Price', col_total: 'Total Price',
+  total: 'Total',
+  noProducts: 'No products yet. Add products – Amount is calculated from the product lines.',
+  modalProductsTitle: 'Add Products',
+  modalProductsSub: 'Price Book: Pronomic Standard (EUR)',
+  searchProducts: 'Search products...',
+  selectedCount: n => n + ' selected',
+  quantity: 'Quantity',
+  salesPrice: 'Sales price (€)',
+  proposedNew: 'Proposed new',
+  proposedFamily: 'Proposed new products (not yet in price book)',
+  noMatches: 'No products match your search.',
+  selectAtLeastOne: 'Select at least one product.',
+  qtyInvalid: 'Quantity must be at least 1.',
+  priceInvalid: 'Enter a sales price (0 or more).',
+  productsAdded: n => n === 1 ? '1 product was added.' : n + ' products were added.',
+  productDeleted: 'Product line was deleted.',
+  deleteLine: name => 'Delete ' + name,
+
+  // Closed dialog
+  closeDialogTitle: 'Close This Opportunity',
+  closeDialogSub: 'Choose the outcome and fill in the required fields.',
+  outsideDialog: 'fix on the page',
+
+  // Errors
+  snagTitle: 'We hit a snag.',
+  snagText: 'Review the following fields',
+  saved: name => 'Opportunity "' + name + '" was saved.',
+
+  // Right column
+  activity: 'Activity', chatter: 'Chatter',
+  newTask: 'New Task', logCall: 'Log a Call', newEvent: 'New Event', email: 'Email',
+  noActivity: 'No activities to show. Get started by sending an email, scheduling a task, and more.',
+  contactRoles: 'Contact Roles',
+  noContactRoles: 'Contact roles will be shown here (placeholder).',
+  files: 'Files',
+  uploadFiles: 'Upload Files or drop files',
+  removedTitle: 'Removed from layout',
+  removedText: 'These fields still exist in Salesforce but are no longer shown on the page.',
+  removedProbabilityNote: 'calculated from stage',
+  rulesTitle: 'Validation rules in this prototype',
+
+  // Rules (message shown on error + explanation shown with "Explain rules")
+  rules: {
+    VR01: { msg: 'Lead Source is required before leaving Phase 1 - Qualification.',
+            when: 'Phase 2 - Solutioning and every later stage, incl. Closed Won and Closed Lost.',
+            why: 'Every deal must be traceable to where it came from, so marketing ROI and channel reports are reliable.' },
+    VR02: { msg: 'Select an Application before leaving Phase 2 - Solutioning.',
+            when: 'Phase 3 - Present Quote, Negotiate Quote and Closed Won (not Closed Lost – a deal can be lost early).',
+            why: 'Lets us report win rate and volume per lifting application and reuse proven solutions.' },
+    VR03: { msg: 'Add at least one product before leaving Phase 2 - Solutioning.',
+            when: 'Phase 3 - Present Quote, Negotiate Quote and Closed Won (not Closed Lost).',
+            why: 'Amount is calculated from the product lines, and the forecast is reported per product family.' },
+    VR04: { msg: 'Amount must be greater than 0 from Phase 3 - Present Quote.',
+            when: 'Phase 3 - Present Quote, Negotiate Quote and Closed Won (not Closed Lost).',
+            why: 'A presented quote always has a value – keeps the pipeline forecast realistic.' },
+    VR05: { msg: 'Select a Reason Won to close the opportunity as won.',
+            when: 'Closed Won.',
+            why: 'Win reasons show why customers choose Pronomic – input for sales coaching and marketing.' },
+    VR06: { msg: 'Describe the reason in Other Reason Won.',
+            when: 'Closed Won when Reason Won = Other.',
+            why: '"Other" alone tells us nothing; the free text helps us spot new reasons to add to the list.' },
+    VR07: { msg: 'Select a Loss Reason to close the opportunity as lost.',
+            when: 'Closed Lost.',
+            why: 'Loss reasons show where we lose deals (price, competitor, budget) so we can act on it.' },
+    VR08: { msg: 'Describe the reason in Other Loss Reason.',
+            when: 'Closed Lost when Loss Reason = Other.',
+            why: '"Other" alone tells us nothing; the free text helps us spot new reasons to add to the list.' }
+  },
+  ruleWord: 'Rule',
+  ruleWhen: 'Required in',
+  ruleWhy: 'Why',
+
+  // Guidance per stage
+  guidance: {
+    qual: ['Confirm who the customer is and what they want to lift.', 'Set Lead Source – required to move on.', 'Describe the need in your own words.'],
+    sol: ['Choose the Application (what is lifted).', 'Add the products you propose – Amount is calculated from them.', 'Note the load weight and environment (ATEX, food zones, cleanroom).'],
+    pq: ['Create the quote and enter the Quote Number.', 'Check that Amount matches the quote.', 'Save the quote in the Sharepoint folder.'],
+    nq: ['Update products and prices if the quote changes.', 'Keep the Close Date realistic.'],
+    closed: ['Won: choose Reason Won and add the Order Number.', 'Lost: choose Loss Reason – "Other" requires a description.']
+  }
+};
+const L = k => (LABELS[k] !== undefined ? LABELS[k] : k);
+
+/* =========================================================================
+   DATA – real picklist values from Salesforce
+   ========================================================================= */
+const PICKLISTS = {
+  type: ['New Business', 'Existing Business'],
+  leadSource: ['Website contact', 'Direct contact', 'Exhibition contact', 'Direct Industry contact', 'Group members contact',
+               'Partners contact', 'Direct prospecting', 'Other contact', 'ProBLDR', 'Existing customer'],
+  application: ['Rolls and reels', 'Drums, cans and pails', 'Bags and sacks', 'Boxes, crates and cartons',
+                'Sheets, glass, panels and doors', 'Components and machine parts', 'Batteries and modules',
+                'Tools, moulds and blades', 'Servers and IT equipment', 'Food blocks', 'Pallet goods and stacking',
+                'Bottles and gas cylinders', 'Tyres and wheels', 'Other / custom'],
+  environment: ['ATEX', 'Stainless/cleanable (dry and ambient food zones)', 'Cleanroom', 'None'],
+  reasonWon: ['Fast Sales Process / Delivery', 'Competitive Price', 'Superior Solution', 'Strong Customer Relationship',
+              'Sales Rep Engagement On Site', 'Local Presence / Proximity', 'Complete Product Portfolio', 'Other'],
+  lossReason: ['Lost to the competitor', 'No budget', 'No decision / answer', 'Price', 'Other']
+};
+
+const PRODUCT_FAMILIES = [
+  { family: 'Electric trolleys', products: ['Lifter L&D90E-IE', 'Lifter L&D90P-325 PRX'] },
+  { family: 'Datacenter', products: ['Lifter Lift&Drive DataCenter', 'Platform and ladders'] },
+  { family: 'Tubes system', products: ['EasyCrane', 'On-board tube system Ingenitec', 'Crane with tube', 'Rails system with tube'] },
+  { family: 'Crane with Hoists', products: ['Mobichain', 'Crane with IN-Lift hoist', 'Mechline ProCrane', 'Crane with electric hoist'] },
+  { family: 'Rail system', products: ['Rails system with manipulator', 'Rail system with hoist'] },
+  { family: 'Hydraulic Elevation systems', products: ['Stacking truck Advanced Handling', 'Goods lift elevator', 'Mobile scissor table', 'Fixed scissor table'] },
+  { family: 'Tools only', products: ['Standard tool only', 'Specific tool only'] },
+  { family: 'Mobile lifters', products: ['GMV Winlet and Lasius'] },
+  { family: 'Out-of-group solutions', products: ['Drawer units', 'Lifter or loading table Ergofokus', 'Crane with pneumatic hoist'] },
+  { family: 'Services', products: ['Service & maintenance'] },
+  { family: 'Very Specific', products: ['Specific systems out of range'] },
+  { family: 'Proposed new', proposed: true, products: ['Spare parts', 'Ready To Lift', 'Vacuum tube lifter (standalone)'] }
+];
+
+const STAGES = [
+  { key: 'qual', label: 'stage_qual', prob: 5 },
+  { key: 'sol', label: 'stage_sol', prob: 50 },
+  { key: 'pq', label: 'stage_pq', prob: 90 },
+  { key: 'nq', label: 'stage_nq', prob: 95 },
+  { key: 'closed', label: 'stage_closed', prob: null }
+];
+const CLOSED = 4;
+
+const KEY_FIELDS = {
+  qual: ['account', 'closeDate', 'leadSource', 'needDesc'],
+  sol: ['application', 'products', 'loadWeight'],
+  pq: ['quoteNumber', 'amount'],
+  nq: ['closeDate'],
+  won: ['reasonWon', 'otherReasonWon', 'orderNumber'],
+  lost: ['lossReason', 'otherLossReason']
+};
+
+const FIELDS = {
+  name: { type: 'text' },
+  account: { type: 'text', link: true },
+  type: { type: 'picklist', options: 'type' },
+  closeDate: { type: 'date' },
+  amount: { type: 'currency' },
+  owner: { type: 'user', readonly: true },
+  leadSource: { type: 'picklist', options: 'leadSource' },
+  origLeadSource: { type: 'text', readonly: true },
+  leadfeeder: { type: 'url', readonly: true },
+  needDesc: { type: 'textarea' },
+  application: { type: 'picklist', options: 'application' },
+  products: { type: 'products' },
+  loadWeight: { type: 'number' },
+  environment: { type: 'multi', options: 'environment' },
+  quoteNumber: { type: 'text' },
+  orderNumber: { type: 'text' },
+  sharepoint: { type: 'url' },
+  reasonWon: { type: 'picklist', options: 'reasonWon' },
+  otherReasonWon: { type: 'text', showIf: s => s.reasonWon === 'Other' },
+  lossReason: { type: 'picklist', options: 'lossReason' },
+  otherLossReason: { type: 'text', showIf: s => s.lossReason === 'Other' }
+};
+
+/* =========================================================================
+   VALIDATION RULES – evaluated against the target stage (t = {idx, outcome}),
+   so you cannot skip a rule by jumping straight to a later stage or Closed.
+   ========================================================================= */
+const quoteOrLater = t => t.idx >= 2 && !(t.idx === CLOSED && t.outcome === 'Lost');
+const RULES = [
+  { id: 'VR01', field: 'leadSource', applies: t => t.idx >= 1, test: s => !!s.leadSource },
+  { id: 'VR02', field: 'application', applies: quoteOrLater, test: s => !!s.application },
+  { id: 'VR03', field: 'products', applies: quoteOrLater, test: s => s.lines.length > 0 },
+  { id: 'VR04', field: 'amount', applies: quoteOrLater, test: s => amountOf(s) > 0 },
+  { id: 'VR05', field: 'reasonWon', applies: t => t.idx === CLOSED && t.outcome === 'Won', test: s => !!s.reasonWon },
+  { id: 'VR06', field: 'otherReasonWon', applies: (t, s) => t.idx === CLOSED && t.outcome === 'Won' && s.reasonWon === 'Other', test: s => !!String(s.otherReasonWon || '').trim() },
+  { id: 'VR07', field: 'lossReason', applies: t => t.idx === CLOSED && t.outcome === 'Lost', test: s => !!s.lossReason },
+  { id: 'VR08', field: 'otherLossReason', applies: (t, s) => t.idx === CLOSED && t.outcome === 'Lost' && s.lossReason === 'Other', test: s => !!String(s.otherLossReason || '').trim() }
+];
+function validate(s, t) { return RULES.filter(r => r.applies(t, s) && !r.test(s)); }
+function requiredAt(key, t, s) { return !!t && RULES.some(r => r.field === key && r.applies(t, s)); }
+const targetOf = s => ({ idx: s.stageIdx, outcome: s.outcome });
+// "What do I need to move on from stage idx?"
+function nextTarget(idx, outcome) {
+  if (idx < 3) return { idx: idx + 1, outcome: null };
+  if (idx === 3) return { idx: CLOSED, outcome: 'Won' };
+  return { idx: CLOSED, outcome: outcome };
+}
+
+/* =========================================================================
+   STATE
+   ========================================================================= */
+const STORAGE_KEY = 'pronomic-opportunity-prototype-v1';
+function defaultState() {
+  return {
+    name: 'Lifting brake discs 100 kg',
+    account: 'Automotive Components Floby AB',
+    type: 'New Business',
+    closeDate: '2026-12-23',
+    amount: 0,
+    owner: 'Alexander Elomaa',
+    leadSource: 'Other contact',
+    origLeadSource: 'Other contact',
+    leadfeeder: '',
+    needDesc: '',
+    application: '',
+    loadWeight: '',
+    environment: [],
+    quoteNumber: '',
+    orderNumber: '',
+    sharepoint: '',
+    reasonWon: '', otherReasonWon: '',
+    lossReason: '', otherLossReason: '',
+    stageIdx: 0,
+    outcome: null,
+    lines: [],
+    nextLineId: 1,
+    // UI preferences (also persisted)
+    selectedIdx: 0,
+    showHidden: false,
+    explain: false,
+    collapsed: { source: true, system: true },
+    createdDate: '2026-11-02 09:14',
+    lastModified: '2026-11-02 09:14'
+  };
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return Object.assign(defaultState(), JSON.parse(raw));
+  } catch (e) { /* ignore corrupt storage */ }
+  return defaultState();
+}
+function persist() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ } }
+
+let state = load();
+let ui = freshUi();
+function freshUi() { return { errors: {}, banner: [], editMode: false, draft: null, modal: null, toast: null, flash: false }; }
+const V = () => (ui.editMode ? ui.draft : state);
+
+/* Helpers */
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const money = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' });
+const fmtMoney = n => money.format(Number(n) || 0);
+const sumLines = s => s.lines.reduce((a, l) => a + (Number(l.qty) || 0) * (Number(l.price) || 0), 0);
+const amountOf = s => (s.lines.length ? sumLines(s) : Number(s.amount) || 0);
+const stageName = idx => L(STAGES[idx].label);
+const stageDisplay = s => (s.stageIdx === CLOSED ? (s.outcome === 'Won' ? L('closedWon') : L('closedLost')) : stageName(s.stageIdx));
+const probabilityOf = s => (s.stageIdx === CLOSED ? (s.outcome === 'Won' ? 100 : 0) : STAGES[s.stageIdx].prob);
+const initials = n => n.split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase();
+function nowStamp() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function syncAmount(s) { if (s.lines.length) s.amount = sumLines(s); }
+
+/* =========================================================================
+   SAVE / VALIDATE
+   ========================================================================= */
+function showErrors(errs) {
+  ui.errors = {};
+  errs.forEach(r => { if (!ui.errors[r.field]) ui.errors[r.field] = L('rules')[r.id].msg; });
+  ui.banner = errs.map(r => ({ field: r.field, msg: L('rules')[r.id].msg }));
+}
+function commit(next) {
+  syncAmount(next);
+  next.lastModified = nowStamp();
+  state = next;
+  ui.errors = {}; ui.banner = [];
+  ui.flash = true;
+  persist();
+  render();
+}
+// Apply a change as a "record save": the change is rejected if any validation rule fails.
+function trySave(mutate) {
+  const next = clone(state);
+  mutate(next);
+  syncAmount(next);
+  const errs = validate(next, targetOf(next));
+  if (errs.length) { showErrors(errs); render(); return false; }
+  commit(next);
+  return true;
+}
+function saveLines(mutate) {
+  const ok = trySave(s => mutate(s));
+  if (ok && ui.editMode) { ui.draft.lines = clone(state.lines); ui.draft.amount = state.amount; ui.draft.nextLineId = state.nextLineId; }
+  return ok;
+}
+function setPref(key, value) {
+  state[key] = value;
+  if (ui.draft) ui.draft[key] = clone(value);
+  persist();
+  render();
+}
+
+function setField(key, value, ctx) {
+  if (ctx === 'dlg') { ui.modal.draft[key] = value; renderModal(); return; }
+  if (ui.editMode) { ui.draft[key] = value; render(); return; }
+  trySave(s => { s[key] = value; });
+}
+
+function toggleMulti(list, value, checked) {
+  let out = list.filter(v => v !== value);
+  if (checked) {
+    if (value === 'None') out = ['None'];
+    else out = out.filter(v => v !== 'None').concat(value);
+  }
+  return PICKLISTS.environment.filter(v => out.includes(v));
+}
+
+/* Stage changes */
+function changeStage(idx) {
+  const ok = trySave(s => { s.stageIdx = idx; s.outcome = null; s.selectedIdx = idx; });
+  if (ok) toast(L('stageChanged'));
+}
+function markStage() {
+  if (ui.editMode) { toast(L('saveFirst'), 'warn'); return; }
+  const sel = state.selectedIdx;
+  if (sel === CLOSED) { openClosedDialog(); return; }
+  if (sel === state.stageIdx) {
+    const next = state.stageIdx + 1;
+    if (next === CLOSED) { openClosedDialog(); return; }
+    changeStage(next);
+  } else {
+    changeStage(sel);
+  }
+}
+
+/* Edit mode (Dynamic Forms inline edit with Save / Cancel) */
+function enterEdit(focusId) {
+  if (!ui.editMode) { ui.editMode = true; ui.draft = clone(state); }
+  doRender();
+  const el = focusId && document.getElementById(focusId);
+  if (el) el.focus();
+}
+function cancelEdit() { ui.editMode = false; ui.draft = null; ui.errors = {}; ui.banner = []; render(); }
+function saveEdit() {
+  const next = clone(ui.draft);
+  next.lines = clone(state.lines);
+  next.nextLineId = state.nextLineId;
+  syncAmount(next);
+  const errs = validate(next, targetOf(next));
+  if (errs.length) { showErrors(errs); render(); return; }
+  ui.editMode = false; ui.draft = null;
+  commit(next);
+  toast(L('saved')(state.name));
+}
+
+/* Toast */
+let toastTimer = null;
+function toast(msg, kind) {
+  ui.toast = { msg, kind: kind || 'success' };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { ui.toast = null; render(); }, 3500);
+  render();
+}
+
+/* =========================================================================
+   RENDERING
+   ========================================================================= */
+/* Re-renders are held while a mouse/pointer button is down, so a click that
+   blurs a field (change -> re-render) still lands on the button that was pressed. */
+let pointerDown = false, heldApp = false, heldModal = false;
+document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
+document.addEventListener('pointerup', () => {
+  pointerDown = false;
+  setTimeout(() => {
+    if (heldApp) { heldApp = false; render(); }
+    if (heldModal) { heldModal = false; renderModal(); }
+  }, 0);
+}, true);
+
+let renderPending = false;
+function render() {
+  if (pointerDown) { heldApp = true; return; }
+  if (renderPending) return;
+  renderPending = true;
+  setTimeout(() => { renderPending = false; doRender(); }, 0);
+}
+function doRender() {
+  const s = V();
+  const active = document.activeElement;
+  const fid = active && active.id;
+  document.getElementById('app').innerHTML =
+    demoBarHtml() + navHtml() +
+    `<main class="page">${highlightsHtml(s)}${bannerHtml()}${pathHtml(s)}
+      <div class="cols">
+        <div class="col-main ${ui.editMode ? 'editing' : ''}">${mainHtml(s)}</div>
+        <aside class="col-side">${sideHtml()}</aside>
+      </div>
+    </main>` +
+    (ui.editMode ? `<div class="edit-footer"><button class="btn" data-action="edit-cancel">${L('cancel')}</button><button class="btn btn-brand" data-action="edit-save">${L('save')}</button></div>` : '') +
+    toastHtml();
+  ui.flash = false;
+  if (fid && !ui.modal) {
+    const n = document.getElementById(fid);
+    if (n && n !== document.activeElement) n.focus();
+  }
+}
+
+function demoBarHtml() {
+  return `<div class="demobar">
+    <span class="tag">${L('prototypeTag')}</span><span>${esc(L('prototypeText'))}</span>
+    <span class="spacer"></span>
+    <label><span class="switch"><input type="checkbox" id="tgl-hidden" data-pref="showHidden" ${state.showHidden ? 'checked' : ''}><span></span></span>${L('showHidden')}</label>
+    <label><span class="switch"><input type="checkbox" id="tgl-explain" data-pref="explain" ${state.explain ? 'checked' : ''}><span></span></span>${L('explainRules')}</label>
+    <button class="btn btn-sm" id="btn-reset" data-action="reset">${L('resetDemo')}</button>
+  </div>`;
+}
+function navHtml() {
+  return `<nav class="gnav" aria-label="Global"><span class="waffle" aria-hidden="true">${'<i></i>'.repeat(9)}</span><span class="app">${L('appName')}</span>
+    <span class="tab">${L('navHome')}</span><span class="tab active">${L('navOpps')}</span><span class="tab">${L('navAccounts')}</span><span class="tab">${L('navContacts')}</span><span class="tab">${L('navReports')}</span>
+    <span class="gsearch" aria-hidden="true">${L('searchPlaceholder')}</span></nav>`;
+}
+function ownerHtml(name) { return `<span class="avatar" aria-hidden="true">${esc(initials(name))}</span><a href="#" class="link">${esc(name)}</a>`; }
+
+function highlightsHtml(s) {
+  const items = [
+    ['account', `<a href="#" class="link">${esc(s.account)}</a>`],
+    ['amount', `<span id="hl-amount">${fmtMoney(amountOf(s))}</span>`],
+    ['closeDate', esc(s.closeDate)],
+    ['owner', ownerHtml(s.owner)],
+    ['application', s.application ? esc(s.application) : '<span class="muted">—</span>']
+  ];
+  return `<section class="card highlights" aria-label="Highlights">
+    <div class="hl-top">
+      <div class="hl-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5L3 7zm2 13h14v2H5z"/></svg></div>
+      <div><div class="hl-type">${L('objectOpportunity')}</div><h1 class="hl-name" id="hl-name">${esc(s.name)}</h1></div>
+      <div class="hl-actions">
+        <button class="btn" data-action="edit">${L('edit')}</button>
+        <button class="btn" data-action="open-products">${L('addProducts')}</button>
+      </div>
+    </div>
+    <dl class="hl-fields">${items.map(([k, v]) => `<div class="hl-item" data-hl="${k}"><dt>${L('f_' + k)}</dt><dd class="${ui.flash ? 'flash' : ''}">${v}</dd></div>`).join('')}</dl>
+  </section>`;
+}
+
+function bannerHtml() {
+  if (!ui.banner.length) return '';
+  return `<div class="error-banner" role="alert" id="error-banner">
+    <div class="eb-head"><span class="eb-icon" aria-hidden="true">!</span><h2>${L('snagTitle')}</h2>
+      <button class="icon-btn" data-action="banner-close" aria-label="${L('close')}">✕</button></div>
+    <p>${L('snagText')}</p>
+    <ul>${ui.banner.map(e => `<li><a href="#" data-action="goto" data-key="${e.field}">${esc(L('f_' + e.field))}</a>: ${esc(e.msg)}</li>`).join('')}</ul>
+  </div>`;
+}
+
+function pathHtml(s) {
+  const sel = s.selectedIdx;
+  const steps = STAGES.map((st, i) => {
+    const cls = ['step'];
+    let label = L(st.label);
+    if (i === CLOSED && s.stageIdx === CLOSED) label = s.outcome === 'Won' ? L('closedWon') : L('closedLost');
+    const wonAll = s.stageIdx === CLOSED && s.outcome === 'Won';
+    if (wonAll || i < s.stageIdx) cls.push('complete');
+    else if (i === s.stageIdx) cls.push(i === CLOSED ? 'lost' : 'current');
+    if (i === sel) cls.push('selected');
+    const done = cls.includes('complete');
+    return `<button class="${cls.join(' ')}" data-action="path-select" data-idx="${i}" id="step-${i}" title="${esc(label)}"
+      ${i === s.stageIdx ? 'aria-current="step"' : ''} aria-pressed="${i === sel}">${done ? '✓ ' : ''}${esc(label)}</button>`;
+  }).join('');
+
+  let btnLabel;
+  if (sel === CLOSED) btnLabel = s.stageIdx === CLOSED ? L('changeClosed') : L('selectClosed');
+  else if (sel === s.stageIdx) btnLabel = '✓ ' + L('markComplete');
+  else btnLabel = L('markCurrent');
+
+  return `<section class="card pathcard" aria-label="Path">
+    <div class="path-row">
+      <div class="path-steps" role="group" aria-label="${L('stageLabel')}">${steps}</div>
+      <button class="btn btn-brand" id="path-mark" data-action="path-mark">${btnLabel}</button>
+    </div>
+    <div class="path-meta">
+      <span>${L('stageLabel')}: <b id="current-stage">${esc(stageDisplay(s))}</b></span>
+      <span class="prob">${L('probability')}: <b id="probability">${probabilityOf(s)}%</b> <span class="hint">(${L('probabilityHint')})</span></span>
+    </div>
+    <div class="path-detail">
+      <div class="kf" id="key-fields">${keyFieldsHtml(s)}</div>
+      <div class="guidance"><h3>${L('guidanceTitle')}</h3><ul>${L('guidance')[STAGES[sel].key].map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>
+    </div>
+  </section>`;
+}
+
+function keyFieldsHtml(s) {
+  const sel = s.selectedIdx;
+  let groups;
+  if (sel < CLOSED) {
+    groups = [{ title: null, keys: KEY_FIELDS[STAGES[sel].key], t: nextTarget(sel, null) }];
+  } else {
+    const won = { title: L('closedWon'), keys: KEY_FIELDS.won, t: { idx: CLOSED, outcome: 'Won' } };
+    const lost = { title: L('closedLost'), keys: KEY_FIELDS.lost, t: { idx: CLOSED, outcome: 'Lost' } };
+    groups = s.stageIdx === CLOSED ? [s.outcome === 'Won' ? won : lost] : [won, lost];
+  }
+  return `<h3>${L('keyFields')}: ${esc(sel === CLOSED && s.stageIdx === CLOSED ? stageDisplay(s) : stageName(sel))}</h3>
+    ${groups.map(g => `${g.title && groups.length > 1 ? `<h4>${esc(g.title)}</h4>` : ''}<div class="form-grid">${g.keys.map(k => fieldHtml(k, 'kf', { t: g.t })).join('')}</div>`).join('')}
+    ${sel === CLOSED && s.stageIdx !== CLOSED ? `<p class="hint">${esc(L('closedHint'))}</p>` : ''}`;
+}
+
+function ctxState(ctx) { return ctx === 'dlg' ? ui.modal.draft : V(); }
+function isReadonly(key, s, ctx) {
+  const f = FIELDS[key];
+  if (f.readonly) return true;
+  if (key === 'amount' && (s.lines.length > 0 || ctx === 'kf')) return true;
+  return false;
+}
+
+function explainHtml(key) {
+  return RULES.filter(r => r.field === key).map(r => {
+    const t = L('rules')[r.id];
+    return `<div class="explain"><b>${L('ruleWord')} ${r.id}</b> · ${esc(t.msg)}<br><b>${L('ruleWhen')}:</b> ${esc(t.when)}<br><b>${L('ruleWhy')}:</b> ${esc(t.why)}</div>`;
+  }).join('');
+}
+
+function fieldHtml(key, ctx, opts) {
+  opts = opts || {};
+  const s = ctxState(ctx);
+  const f = FIELDS[key];
+  if (f.showIf && !f.showIf(s)) return '';
+  const errs = ctx === 'dlg' ? ui.modal.errors : ui.errors;
+  const err = errs[key];
+  const req = requiredAt(key, opts.t, s);
+  const id = `${ctx}-${key}`;
+  const forceRO = !!opts.readonly;
+  const editable = !forceRO && !isReadonly(key, s, ctx) && (ctx === 'kf' || ctx === 'dlg' || ui.editMode);
+  let body;
+  if (key === 'products') body = productsKeyHtml(s);
+  else if (editable) body = inputHtml(key, ctx, s);
+  else body = readHtml(key, s, ctx, forceRO);
+  const labelFor = (editable && f.type !== 'multi' && key !== 'products') ? `for="${id}"` : '';
+  return `<div class="field ${opts.wide ? 'wide' : ''} ${err ? 'has-error' : ''}" data-errfield="${key}" data-ctx="${ctx}">
+    <label class="flabel" ${labelFor}>${req ? '<abbr class="req" title="required">*</abbr>' : ''}${esc(L('f_' + key))}</label>
+    ${body}
+    ${err ? `<div class="err-text" id="${id}-err">${esc(err)}</div>` : ''}
+    ${state.explain ? explainHtml(key) : ''}
+  </div>`;
+}
+
+function displayValue(key, s) {
+  const f = FIELDS[key], v = s[key];
+  switch (f.type) {
+    case 'currency': return `<span data-amount>${fmtMoney(amountOf(s))}</span>`;
+    case 'user': return ownerHtml(v);
+    case 'multi': return esc((v || []).join('; '));
+    case 'url': return v ? `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>` : '';
+    case 'number': return v === '' || v == null ? '' : esc(Number(v).toLocaleString('en-GB'));
+    default: return f.link && v ? `<a href="#" class="link">${esc(v)}</a>` : esc(v);
+  }
+}
+function readHtml(key, s, ctx, forceRO) {
+  const ro = forceRO || isReadonly(key, s, ctx);
+  const canEdit = ctx === 'sec' && !ro;
+  let extra = '';
+  if (key === 'amount') {
+    if (s.lines.length) extra = `<span class="lock" title="${L('readOnly')}">🔒 ${L('amountCalculated')}</span>`;
+    else if (ctx === 'kf') extra = `<span class="lock">${L('amountNoProducts')}</span>`;
+  } else if (ro) extra = `<span class="lock" title="${L('readOnly')}" aria-label="${L('readOnly')}">🔒</span>`;
+  return `<div class="read" id="${ctx}-${key}-read"><span class="val">${displayValue(key, s) || '&nbsp;'}</span>${extra}
+    ${canEdit ? `<button class="pencil" data-action="edit" data-focus="sec-${key}" aria-label="${L('edit')} ${esc(L('f_' + key))}">✎</button>` : ''}</div>`;
+}
+
+function inputHtml(key, ctx, s) {
+  const f = FIELDS[key], id = `${ctx}-${key}`;
+  const v = s[key] == null ? '' : s[key];
+  const common = `id="${id}" data-field="${key}" data-ctx="${ctx}"`;
+  switch (f.type) {
+    case 'textarea': return `<textarea class="input" rows="3" ${common}>${esc(v)}</textarea>`;
+    case 'date': return `<input class="input" type="date" ${common} value="${esc(v)}">`;
+    case 'number': return `<input class="input" type="number" min="0" step="1" ${common} value="${esc(v)}">`;
+    case 'currency': return `<input class="input" type="number" min="0" step="0.01" ${common} value="${esc(v)}">`;
+    case 'picklist':
+      return `<select class="input" ${common}><option value="">${L('none')}</option>${PICKLISTS[f.options].map(o =>
+        `<option value="${esc(o)}" ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    case 'multi':
+      return `<div class="multi" role="group" aria-label="${esc(L('f_' + key))}">${PICKLISTS[f.options].map((o, i) =>
+        `<label class="cb"><input type="checkbox" id="${id}-${i}" data-field="${key}" data-ctx="${ctx}" data-value="${esc(o)}" ${(v || []).includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div>`;
+    default: return `<input class="input" type="text" ${common} value="${esc(v)}">`;
+  }
+}
+
+function productsKeyHtml(s) {
+  const n = s.lines.length;
+  return `<div class="kp"><span id="kf-products-summary">${esc(L('productLines')(n))} · <b>${fmtMoney(sumLines(s))}</b></span>
+    <button class="btn btn-sm" data-action="open-products" id="kf-add-products">+ ${L('addProducts')}</button></div>`;
+}
+
+function sectionHtml(key, title, inner, badge) {
+  const c = !!(state.collapsed && state.collapsed[key]);
+  return `<section class="card" id="section-${key}" data-section="${key}">
+    <h2 class="sec-h"><button class="sec-toggle" data-action="toggle-section" data-sec="${key}" aria-expanded="${!c}">
+      <span class="chev" aria-hidden="true">${c ? '▸' : '▾'}</span>${esc(title)}${badge ? `<span class="sec-badge">${esc(badge)}</span>` : ''}</button></h2>
+    ${c ? '' : `<div class="sec-b">${inner}</div>`}
+  </section>`;
+}
+function placeholderHtml(key, title, text) {
+  if (!state.showHidden) return '';
+  return `<section class="card placeholder" id="placeholder-${key}"><div class="ph-title">${esc(title)} <span class="hint">· ${L('hiddenTitle')}</span></div><div>${esc(text)}</div></section>`;
+}
+
+function mainHtml(s) {
+  const t = nextTarget(s.stageIdx, s.outcome);
+  const F = (k, o) => fieldHtml(k, 'sec', Object.assign({ t }, o || {}));
+  let h = '';
+  h += sectionHtml('deal', L('sec_deal'), `<div class="form-grid">${['name', 'account', 'type', 'closeDate', 'amount', 'owner'].map(k => F(k)).join('')}</div>`);
+  h += sectionHtml('need', L('sec_need'),
+    `<div class="form-grid">${F('application')}${F('loadWeight')}${F('environment', { wide: true })}${F('needDesc', { wide: true })}</div>${productsTableHtml(s, t)}`);
+  h += s.stageIdx >= 2
+    ? sectionHtml('quote', L('sec_quote'), `<div class="form-grid">${F('quoteNumber')}${F('orderNumber')}${F('sharepoint', { wide: true })}</div>`)
+    : placeholderHtml('quote', L('sec_quote'), L('ph_quote'));
+  if (s.stageIdx === CLOSED) {
+    const keys = s.outcome === 'Won' ? ['reasonWon', 'otherReasonWon'] : ['lossReason', 'otherLossReason'];
+    h += sectionHtml('outcome', L('sec_outcome'), `<div class="form-grid">${keys.map(k => F(k)).join('')}</div>`, stageDisplay(s));
+  } else {
+    h += placeholderHtml('outcome', L('sec_outcome'), L('ph_outcome'));
+  }
+  h += sectionHtml('source', L('sec_source'),
+    `<div class="form-grid">${['leadSource', 'origLeadSource', 'leadfeeder'].map(k => fieldHtml(k, 'src', { readonly: true })).join('')}</div>`, L('readOnly'));
+  h += sectionHtml('system', L('sec_system'), `<div class="form-grid">
+      <div class="field"><span class="flabel">${L('sys_createdBy')}</span><div class="read">${ownerHtml(s.owner)}, ${esc(s.createdDate)}</div></div>
+      <div class="field"><span class="flabel">${L('sys_modifiedBy')}</span><div class="read" id="last-modified">${ownerHtml(s.owner)}, ${esc(s.lastModified)}</div></div>
+      <div class="field"><span class="flabel">${L('sys_recordType')}</span><div class="read">${L('sys_recordTypeValue')}</div></div>
+      <div class="field"><span class="flabel">${L('sys_currency')}</span><div class="read">${L('sys_currencyValue')}</div></div>
+    </div>`);
+  return h;
+}
+
+function productsTableHtml(s, t) {
+  const err = ui.errors.products;
+  const req = requiredAt('products', t, s);
+  const rows = s.lines.map(l => `<tr data-line-row="${l.id}">
+      <td>${esc(l.product)}</td><td class="muted">${esc(l.family)}</td>
+      <td class="num"><input class="input" type="number" min="1" step="1" id="line-${l.id}-qty" data-line="${l.id}" data-prop="qty" value="${esc(l.qty)}" aria-label="${L('col_qty')} – ${esc(l.product)}"></td>
+      <td class="num"><input class="input" type="number" min="0" step="0.01" id="line-${l.id}-price" data-line="${l.id}" data-prop="price" value="${esc(l.price)}" aria-label="${L('col_price')} – ${esc(l.product)}"></td>
+      <td class="num" data-line-total>${fmtMoney(l.qty * l.price)}</td>
+      <td class="num"><button class="icon-btn" data-action="line-delete" data-id="${l.id}" aria-label="${esc(L('deleteLine')(l.product))}" title="${L('delete')}">✕</button></td>
+    </tr>`).join('');
+  return `<div class="related ${err ? 'has-error' : ''}" data-errfield="products" id="products-related">
+    <div class="rel-h">${req ? '<abbr class="req" title="required">*</abbr>' : ''}${L('productsTitle')} (${s.lines.length})
+      <button class="btn btn-sm" data-action="open-products" id="sec-add-products">+ ${L('addProducts')}</button></div>
+    ${s.lines.length ? `<table class="ptable" id="products-table">
+      <thead><tr><th>${L('col_product')}</th><th>${L('col_family')}</th><th class="num">${L('col_qty')}</th><th class="num">${L('col_price')}</th><th class="num">${L('col_total')}</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr><td colspan="4">${L('total')}</td><td class="num" id="products-total">${fmtMoney(sumLines(s))}</td><td></td></tr></tfoot>
+    </table>` : `<div class="empty">${esc(L('noProducts'))}</div>`}
+    ${err ? `<div class="err-text">${esc(err)}</div>` : ''}
+    ${state.explain ? explainHtml('products') : ''}
+  </div>`;
+}
+
+function sideHtml() {
+  const removed = ['Budget Confirmed', 'Discovery Completed', 'ROI Analysis Completed', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'Company Name', 'Serial Number'];
+  return `
+  <section class="card side-card"><h2><span class="ico" style="background:#7f8de1">✉</span>${L('activity')}</h2>
+    <div class="side-tabs"><span class="on">${L('activity')}</span><span>${L('chatter')}</span></div>
+    <div class="act-btns"><button class="btn btn-sm" disabled>${L('newTask')}</button><button class="btn btn-sm" disabled>${L('logCall')}</button><button class="btn btn-sm" disabled>${L('newEvent')}</button><button class="btn btn-sm" disabled>${L('email')}</button></div>
+    <p class="hint">${esc(L('noActivity'))}</p></section>
+  <section class="card side-card"><h2><span class="ico" style="background:#a094ed">☺</span>${L('contactRoles')} (0)</h2><p class="hint">${esc(L('noContactRoles'))}</p></section>
+  <section class="card side-card"><h2><span class="ico" style="background:#baac93">▤</span>${L('files')} (0)</h2><div class="dropzone">⇪ ${L('uploadFiles')}</div></section>
+  <section class="card side-card removed" id="removed-box"><h2><span class="ico" style="background:#747474">⊘</span>${L('removedTitle')}</h2>
+    <p class="hint">${esc(L('removedText'))}</p>
+    <ul>${removed.map(r => `<li>${esc(r)}</li>`).join('')}<li>Probability<span>(${L('removedProbabilityNote')})</span></li></ul></section>
+  ${state.explain ? `<section class="card side-card" id="rules-box"><h2><span class="ico" style="background:#0176d3">i</span>${L('rulesTitle')}</h2>
+    <ul class="rules-list">${RULES.map(r => `<li><b>${r.id}</b> – ${esc(L('rules')[r.id].msg)} <span class="hint">(${esc(L('rules')[r.id].when)})</span></li>`).join('')}</ul></section>` : ''}`;
+}
+
+function toastHtml() {
+  if (!ui.toast) return '';
+  return `<div class="toast ${ui.toast.kind}" role="status" id="toast"><span>${ui.toast.kind === 'success' ? '✓' : '!'}</span><span>${esc(ui.toast.msg)}</span><button class="icon-btn" data-action="toast-close" aria-label="${L('close')}">✕</button></div>`;
+}
+
+/* =========================================================================
+   MODALS
+   ========================================================================= */
+function hideToast() { if (ui.toast) { ui.toast = null; clearTimeout(toastTimer); render(); } }
+function openProducts() {
+  hideToast();
+  ui.modal = { type: 'products' };
+  renderModal(true);
+}
+function openClosedDialog() {
+  hideToast();
+  const d = clone(state);
+  d.outcome = state.outcome || 'Won';
+  ui.modal = { type: 'closed', draft: d, errors: {}, banner: [] };
+  renderModal(true);
+}
+function closeModal() {
+  ui.modal = null;
+  document.getElementById('modal-root').innerHTML = '';
+  const b = document.getElementById('path-mark');
+  if (b) b.focus();
+}
+function renderModal(initial) {
+  const root = document.getElementById('modal-root');
+  if (!ui.modal) { root.innerHTML = ''; return; }
+  if (!initial && pointerDown) { heldModal = true; return; }
+  const active = document.activeElement;
+  const fid = active && root.contains(active) ? active.id : null;
+  root.innerHTML = ui.modal.type === 'products' ? productsModalHtml() : closedModalHtml();
+  if (initial) {
+    const first = root.querySelector(ui.modal.type === 'products' ? '#prod-search' : '#dlg-outcome');
+    if (first) first.focus();
+  } else if (fid) {
+    const n = document.getElementById(fid);
+    if (n) n.focus();
+  }
+}
+
+function productsModalHtml() {
+  let n = 0;
+  const groups = PRODUCT_FAMILIES.map(g => `<div class="pgroup" data-group>
+    <h3>${esc(g.proposed ? L('proposedFamily') : g.family)}</h3>
+    ${g.products.map(p => {
+      const i = n++;
+      return `<div class="prow" data-search="${esc((p + ' ' + g.family).toLowerCase())}" data-i="${i}">
+        <label class="pcheck"><input type="checkbox" class="pcb" id="p-${i}" data-product="${esc(p)}" data-family="${esc(g.family)}">
+          <span>${esc(p)}</span>${g.proposed ? `<span class="badge">${L('proposedNew')}</span>` : ''}</label>
+        <div class="pfields">
+          <label>${L('quantity')} <input class="input pqty" type="number" min="1" step="1" value="1" id="p-${i}-qty"></label>
+          <label>${L('salesPrice')} <input class="input pprice" type="number" min="0" step="0.01" placeholder="0.00" id="p-${i}-price"></label>
+        </div>
+        <div class="err-text perr" id="p-${i}-err"></div>
+      </div>`;
+    }).join('')}
+  </div>`).join('');
+  return `<div class="backdrop" data-action="backdrop">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <header class="modal-h"><h2 id="m-title">${L('modalProductsTitle')}</h2><p class="sub">${L('modalProductsSub')}</p>
+        <button class="icon-btn" data-action="modal-close" aria-label="${L('close')}">✕</button></header>
+      <div class="modal-tools"><input class="input" type="search" id="prod-search" placeholder="${L('searchProducts')}" aria-label="${L('searchProducts')}" autocomplete="off">
+        <span id="sel-count" class="hint">${L('selectedCount')(0)}</span></div>
+      <div class="err-text modal-err" id="products-modal-err"></div>
+      <div class="modal-b" id="products-list">${groups}<p class="empty" id="no-matches" hidden>${L('noMatches')}</p></div>
+      <footer class="modal-f"><button class="btn" data-action="modal-close">${L('cancel')}</button><button class="btn btn-brand" data-action="products-save" id="products-save">${L('save')}</button></footer>
+    </section></div>`;
+}
+
+function closedModalHtml() {
+  const m = ui.modal, d = m.draft, t = { idx: CLOSED, outcome: d.outcome };
+  const keys = d.outcome === 'Won' ? KEY_FIELDS.won : KEY_FIELDS.lost;
+  const dialogKeys = keys;
+  return `<div class="backdrop" data-action="backdrop">
+    <section class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <header class="modal-h"><h2 id="m-title">${L('closeDialogTitle')}</h2><p class="sub">${L('closeDialogSub')}</p>
+        <button class="icon-btn" data-action="modal-close" aria-label="${L('close')}">✕</button></header>
+      ${m.banner.length ? `<div class="error-banner modal-err" role="alert" id="dialog-errors"><div class="eb-head"><span class="eb-icon" aria-hidden="true">!</span><h2>${L('snagTitle')}</h2></div>
+        <p>${L('snagText')}</p><ul>${m.banner.map(e => `<li><b>${esc(L('f_' + e.field))}</b>: ${esc(e.msg)}${dialogKeys.includes(e.field) ? '' : ` <span class="hint">(${L('outsideDialog')})</span>`}</li>`).join('')}</ul></div>` : ''}
+      <div class="modal-b">
+        <div class="field"><label class="flabel" for="dlg-outcome"><abbr class="req" title="required">*</abbr>${L('stageLabel')}</label>
+          <select class="input" id="dlg-outcome"><option value="Won" ${d.outcome === 'Won' ? 'selected' : ''}>${L('closedWon')}</option><option value="Lost" ${d.outcome === 'Lost' ? 'selected' : ''}>${L('closedLost')}</option></select></div>
+        ${keys.map(k => fieldHtml(k, 'dlg', { t })).join('')}
+      </div>
+      <footer class="modal-f"><button class="btn" data-action="modal-close">${L('cancel')}</button><button class="btn btn-brand" data-action="closed-save" id="closed-save">${L('save')}</button></footer>
+    </section></div>`;
+}
+
+function saveClosed() {
+  const d = clone(ui.modal.draft);
+  d.stageIdx = CLOSED; d.selectedIdx = CLOSED;
+  syncAmount(d);
+  const errs = validate(d, targetOf(d));
+  if (errs.length) {
+    ui.modal.errors = {};
+    errs.forEach(r => { if (!ui.modal.errors[r.field]) ui.modal.errors[r.field] = L('rules')[r.id].msg; });
+    ui.modal.banner = errs.map(r => ({ field: r.field, msg: L('rules')[r.id].msg }));
+    showErrors(errs); // also highlight fields on the page behind the dialog
+    render();
+    renderModal();
+    return;
+  }
+  // keep prefs that may have changed while the dialog was open
+  ['showHidden', 'explain', 'collapsed'].forEach(k => { d[k] = state[k]; });
+  ui.modal = null;
+  document.getElementById('modal-root').innerHTML = '';
+  commit(d);
+  toast(L('stageChanged'));
+}
+
+function filterProducts(q) {
+  q = q.trim().toLowerCase();
+  const list = document.getElementById('products-list');
+  let any = false;
+  list.querySelectorAll('[data-group]').forEach(g => {
+    let vis = 0;
+    g.querySelectorAll('.prow').forEach(r => {
+      const show = !q || r.dataset.search.includes(q) || r.classList.contains('checked');
+      r.hidden = !show; if (show) vis++;
+    });
+    g.hidden = vis === 0; if (vis) any = true;
+  });
+  document.getElementById('no-matches').hidden = any;
+}
+function updateSelCount() {
+  const n = document.querySelectorAll('#products-list .pcb:checked').length;
+  document.getElementById('sel-count').textContent = L('selectedCount')(n);
+}
+function saveProducts() {
+  const rows = [...document.querySelectorAll('#products-list .prow.checked')];
+  const errBox = document.getElementById('products-modal-err');
+  errBox.textContent = '';
+  if (!rows.length) { errBox.textContent = L('selectAtLeastOne'); return; }
+  let ok = true;
+  const add = [];
+  rows.forEach(r => {
+    const cb = r.querySelector('.pcb'), qEl = r.querySelector('.pqty'), pEl = r.querySelector('.pprice'), e = r.querySelector('.perr');
+    const qty = Number(qEl.value), priceRaw = pEl.value.trim(), price = Number(priceRaw);
+    const msgs = [];
+    if (!(qty >= 1) || !Number.isFinite(qty)) msgs.push(L('qtyInvalid'));
+    if (priceRaw === '' || !(price >= 0) || !Number.isFinite(price)) msgs.push(L('priceInvalid'));
+    e.textContent = msgs.join(' ');
+    r.classList.toggle('has-error', msgs.length > 0);
+    if (msgs.length) ok = false;
+    else add.push({ product: cb.dataset.product, family: cb.dataset.family, qty: Math.round(qty), price: Math.round(price * 100) / 100 });
+  });
+  if (!ok) { const first = document.querySelector('#products-list .prow.has-error input.input'); if (first) first.focus(); return; }
+  ui.modal = null;
+  document.getElementById('modal-root').innerHTML = '';
+  saveLines(s => { add.forEach(a => { s.lines.push(Object.assign({ id: s.nextLineId++ }, a)); }); });
+  toast(L('productsAdded')(add.length));
+}
+
+/* =========================================================================
+   EVENTS (delegated)
+   ========================================================================= */
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-action], a[href="#"]');
+  if (!a) return;
+  const act = a.dataset.action;
+  if (a.tagName === 'A' && a.getAttribute('href') === '#') e.preventDefault();
+  if (act === 'backdrop' && e.target !== a) return; // only clicks on the backdrop itself
+  switch (act) {
+    case 'path-select':
+      state.selectedIdx = Number(a.dataset.idx);
+      if (ui.draft) ui.draft.selectedIdx = state.selectedIdx;
+      persist(); render(); break;
+    case 'path-mark': markStage(); break;
+    case 'edit': enterEdit(a.dataset.focus); break;
+    case 'edit-cancel': cancelEdit(); break;
+    case 'edit-save': saveEdit(); break;
+    case 'toggle-section': {
+      const c = Object.assign({}, state.collapsed);
+      c[a.dataset.sec] = !c[a.dataset.sec];
+      setPref('collapsed', c); break;
+    }
+    case 'open-products': openProducts(); break;
+    case 'line-delete': {
+      const id = Number(a.dataset.id);
+      if (saveLines(s => { s.lines = s.lines.filter(l => l.id !== id); })) toast(L('productDeleted'));
+      break;
+    }
+    case 'reset':
+      try { localStorage.removeItem(STORAGE_KEY); } catch (err) { /* ignore */ }
+      state = defaultState(); ui = freshUi();
+      document.getElementById('modal-root').innerHTML = '';
+      persist(); toast(L('resetDone')); break;
+    case 'banner-close': ui.banner = []; render(); break;
+    case 'goto': gotoField(a.dataset.key); break;
+    case 'toast-close': ui.toast = null; render(); break;
+    case 'modal-close': case 'backdrop': closeModal(); break;
+    case 'products-save': saveProducts(); break;
+    case 'closed-save': saveClosed(); break;
+  }
+});
+
+function gotoField(key) {
+  const el = [...document.querySelectorAll(`#app [data-errfield="${key}"]`)].find(x => x.offsetParent !== null);
+  if (!el) return;
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  const inp = el.querySelector('input, select, textarea, button');
+  if (inp) inp.focus({ preventScroll: true });
+}
+
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.pref) { setPref(el.dataset.pref, el.checked); return; }
+  if (el.id === 'dlg-outcome') { ui.modal.draft.outcome = el.value; ui.modal.errors = {}; ui.modal.banner = []; renderModal(); return; }
+  if (el.classList.contains('pcb')) {
+    const row = el.closest('.prow');
+    row.classList.toggle('checked', el.checked);
+    if (el.checked) { const p = row.querySelector('.pprice'); if (p) p.focus(); }
+    else { row.querySelector('.perr').textContent = ''; row.classList.remove('has-error'); }
+    updateSelCount();
+    return;
+  }
+  if (el.dataset.line) {
+    const id = Number(el.dataset.line), prop = el.dataset.prop;
+    let v = Number(el.value);
+    if (prop === 'qty') v = Number.isFinite(v) && v >= 1 ? Math.round(v) : 1;
+    else v = Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : 0;
+    saveLines(s => { const l = s.lines.find(x => x.id === id); if (l) l[prop] = v; });
+    return;
+  }
+  if (el.dataset.field) {
+    const key = el.dataset.field, ctx = el.dataset.ctx, f = FIELDS[key];
+    let value;
+    if (f.type === 'multi') value = toggleMulti(ctxState(ctx)[key] || [], el.dataset.value, el.checked);
+    else if (f.type === 'number' || f.type === 'currency') value = el.value === '' ? '' : Math.max(0, Number(el.value));
+    else value = el.value;
+    setField(key, value, ctx);
+  }
+});
+
+document.addEventListener('input', e => {
+  if (e.target.id === 'prod-search') filterProducts(e.target.value);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && ui.modal) { e.preventDefault(); closeModal(); }
+  if (e.key === 'Enter' && e.target.closest && e.target.closest('#products-list') && e.target.matches('input.input')) { e.preventDefault(); saveProducts(); }
+});
+
+doRender();
+</script>
+</body>
+</html>
