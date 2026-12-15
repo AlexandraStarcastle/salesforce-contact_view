@@ -324,7 +324,7 @@ const LABELS = {
   budgetDlgTitle: stage => 'Move to ' + stage,
   q_budgetConfirmed: 'Is the budget confirmed?',
   q_siteSurvey: 'Have you visited the customer for a site survey?',
-  budgetHelp: 'Answer both questions before leaving Phase 1 - Qualification. "No" is fine – you can still continue. The answers are saved on the opportunity (The deal) for reporting and can be corrected there later.',
+  budgetHelp: 'Answer both questions before leaving Phase 1 - Qualification. "No" is fine – you can still continue. The answers are saved on the opportunity for reporting. Budget Confirmed can be corrected in The deal; Site Survey Done is not shown on the page.',
   budgetRequired: 'Answer the question to continue.',
   yes: 'Yes', no: 'No',
   continueLabel: 'Continue',
@@ -982,7 +982,7 @@ function mainHtml(s) {
   const t = nextTarget(s.stageIdx, s.outcome);
   const F = (k, o) => fieldHtml(k, 'sec', Object.assign({ t }, o || {}));
   let h = '';
-  h += sectionHtml('deal', L('sec_deal'), `<div class="form-grid">${['name', 'account', 'type', 'closeDate', 'amount', 'owner', 'budgetConfirmed', 'siteSurvey'].map(k => F(k)).join('')}</div>`);
+  h += sectionHtml('deal', L('sec_deal'), `<div class="form-grid">${['name', 'account', 'type', 'closeDate', 'amount', 'owner', 'budgetConfirmed'].map(k => F(k)).join('')}</div>`);
   h += sectionHtml('need', L('sec_need'),
     `<div class="form-grid">${F('application', { wide: true })}${F('environment', { wide: true })}${F('needDesc', { wide: true })}</div>${productsTableHtml(s, t)}`);
   h += s.stageIdx >= 2
