@@ -258,6 +258,7 @@ const LABELS = {
   scenarioStarted: 'New opportunity created from an existing contact.',
   scenarioNewStarted: 'New opportunity created from a new lead.',
   prefillHint: 'Prefilled with "Existing customer" because the opportunity was created from an existing contact. Can be changed.',
+  origLeadSourceHint: 'How the lead first came in. Kept from the original lead and never overwritten – Lead Source above is for this deal.',
   appName: 'Sales',
   navHome: 'Home', navOpps: 'Opportunities', navAccounts: 'Accounts', navContacts: 'Contacts', navReports: 'Reports',
   searchPlaceholder: 'Search...',
@@ -534,7 +535,7 @@ function defaultState(scenario) {
     amount: 0,
     owner: 'Alexander Elomaa',
     leadSource: fromContact ? 'Existing customer' : 'Other contact',
-    origLeadSource: fromContact ? 'Existing customer' : 'Other contact',
+    origLeadSource: 'Other contact', // how the lead first came in – never overwritten
     leadfeeder: '',
     needDesc: '',
     application: '',
@@ -870,6 +871,7 @@ function fieldHtml(key, ctx, opts) {
     <label class="flabel" ${labelFor}>${req ? '<abbr class="req" title="required">*</abbr>' : ''}${esc(L('f_' + key))}</label>
     ${body}
     ${key === 'leadSource' && s.scenario === 'contact' && s.leadSource === 'Existing customer' ? `<div class="hint prefill" id="${id}-prefill">ⓘ ${esc(L('prefillHint'))}</div>` : ''}
+    ${key === 'origLeadSource' ? `<div class="hint" id="${id}-hint">${esc(L('origLeadSourceHint'))}</div>` : ''}
     ${err ? `<div class="err-text" id="${id}-err">${esc(err)}</div>` : ''}
     ${state.explain ? explainHtml(key) : ''}
   </div>`;
