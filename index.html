@@ -317,6 +317,7 @@ const LABELS = {
   f_otherReasonWon: 'Other Reason Won',
   f_lossReason: 'Loss Reason',
   f_otherLossReason: 'Other Loss Reason',
+  f_noDecisionReason: 'Why was there no decision / answer?',
   f_budgetConfirmed: 'Budget Confirmed',
   f_siteSurvey: 'Site Survey Done',
 
@@ -420,6 +421,9 @@ const LABELS = {
     VR08: { msg: 'Describe the reason in Other Loss Reason.',
             when: 'Closed Lost when Loss Reason = Other.',
             why: '"Other" alone tells us nothing; the free text helps us spot new reasons to add to the list.' },
+    VR11: { msg: 'Explain why there was no decision / answer.',
+            when: 'Closed Lost when Loss Reason = No decision / answer.',
+            why: 'No decision is the most common loss reason. Knowing why (timing, budget frozen, contact left, project stopped) shows which deals to follow up later.' },
     VR09: { msg: 'Answer "Is the budget confirmed?" before leaving Phase 1 - Qualification.',
             when: 'Phase 2 - Solutioning and every later stage, incl. Closed Won and Closed Lost. Asked in a pop-up when you leave Qualification.',
             why: 'Shows early whether the customer can actually buy, so the pipeline is not filled with deals without money behind them.' },
@@ -437,7 +441,7 @@ const LABELS = {
     sol: ['Choose the Application (what is lifted).', 'Add the products you propose – Amount is calculated from them.', 'Note the environment (ATEX, food zones, cleanroom).'],
     pq: ['Create the quote and enter the Quote Number.', 'Check that Amount matches the quote.', 'Save the quote in the Sharepoint folder.'],
     nq: ['Update products and prices if the quote changes.', 'Keep the Close Date realistic.'],
-    closed: ['Won: choose Reason Won and add the Order Number.', 'Lost: choose Loss Reason – "Other" requires a description.']
+    closed: ['Won: choose Reason Won and add the Order Number.', 'Lost: choose Loss Reason – "Other" and "No decision / answer" require an explanation.']
   }
 };
 const L = k => (LABELS[k] !== undefined ? LABELS[k] : k);
@@ -498,7 +502,7 @@ const KEY_FIELDS = {
   pq: ['quoteNumber', 'amount'],
   nq: ['closeDate'],
   won: ['reasonWon', 'otherReasonWon', 'orderNumber'],
-  lost: ['lossReason', 'otherLossReason']
+  lost: ['lossReason', 'otherLossReason', 'noDecisionReason']
 };
 
 const FIELDS = {
@@ -522,6 +526,7 @@ const FIELDS = {
   otherReasonWon: { type: 'text', showIf: s => s.reasonWon === 'Other' },
   lossReason: { type: 'picklist', options: 'lossReason' },
   otherLossReason: { type: 'text', showIf: s => s.lossReason === 'Other' },
+  noDecisionReason: { type: 'textarea', showIf: s => s.lossReason === 'No decision / answer' },
   budgetConfirmed: { type: 'picklist', options: 'budgetConfirmed' },
   siteSurvey: { type: 'picklist', options: 'siteSurvey' }
 };
@@ -544,7 +549,8 @@ const RULES = [
   { id: 'VR05', field: 'reasonWon', applies: t => t.idx === CLOSED && t.outcome === 'Won', test: s => !!s.reasonWon },
   { id: 'VR06', field: 'otherReasonWon', applies: (t, s) => t.idx === CLOSED && t.outcome === 'Won' && s.reasonWon === 'Other', test: s => !!String(s.otherReasonWon || '').trim() },
   { id: 'VR07', field: 'lossReason', applies: t => t.idx === CLOSED && t.outcome === 'Lost', test: s => !!s.lossReason },
-  { id: 'VR08', field: 'otherLossReason', applies: (t, s) => t.idx === CLOSED && t.outcome === 'Lost' && s.lossReason === 'Other', test: s => !!String(s.otherLossReason || '').trim() }
+  { id: 'VR08', field: 'otherLossReason', applies: (t, s) => t.idx === CLOSED && t.outcome === 'Lost' && s.lossReason === 'Other', test: s => !!String(s.otherLossReason || '').trim() },
+  { id: 'VR11', field: 'noDecisionReason', applies: (t, s) => t.idx === CLOSED && t.outcome === 'Lost' && s.lossReason === 'No decision / answer', test: s => !!String(s.noDecisionReason || '').trim() }
 ];
 function validate(s, t) { return RULES.filter(r => r.applies(t, s) && !r.test(s)); }
 function requiredAt(key, t, s) { return !!t && RULES.some(r => r.field === key && r.applies(t, s)); }
@@ -582,7 +588,7 @@ function defaultState(scenario) {
     budgetConfirmed: '',
     siteSurvey: '',
     reasonWon: '', otherReasonWon: '',
-    lossReason: '', otherLossReason: '',
+    lossReason: '', otherLossReason: '', noDecisionReason: '',
     stageIdx: 0,
     outcome: null,
     lines: [],
@@ -996,7 +1002,7 @@ function mainHtml(s) {
     ? sectionHtml('quote', L('sec_quote'), `<div class="form-grid">${F('quoteNumber')}${F('orderNumber')}${F('sharepoint', { wide: true })}</div>`)
     : placeholderHtml('quote', L('sec_quote'), L('ph_quote'));
   if (s.stageIdx === CLOSED) {
-    const keys = s.outcome === 'Won' ? ['reasonWon', 'otherReasonWon'] : ['lossReason', 'otherLossReason'];
+    const keys = s.outcome === 'Won' ? ['reasonWon', 'otherReasonWon'] : ['lossReason', 'otherLossReason', 'noDecisionReason'];
     h += sectionHtml('outcome', L('sec_outcome'), `<div class="form-grid">${keys.map(k => F(k)).join('')}</div>`, stageDisplay(s));
   } else {
     h += placeholderHtml('outcome', L('sec_outcome'), L('ph_outcome'));
